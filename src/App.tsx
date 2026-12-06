@@ -54,6 +54,19 @@ import Reports from "./pages/school/Reports";
 import SchoolSettings from "./pages/school/Settings";
 import Examinations from "./pages/school/Examinations";
 import AttendanceBoard from "./pages/school/AttendanceBoard";
+import TeacherHome from "./pages/teacher/TeacherHome";
+import TeacherProfile from "./pages/teacher/TeacherProfile";
+import TeacherClasses from "./pages/teacher/TeacherClasses";
+import TeacherTimetable from "./pages/teacher/TeacherTimetable";
+import TeacherAttendance from "./pages/teacher/TeacherAttendance";
+import TeacherAssignments from "./pages/teacher/TeacherAssignments";
+import TeacherExams from "./pages/teacher/TeacherExams";
+import TeacherProgress from "./pages/teacher/TeacherProgress";
+import TeacherComm from "./pages/teacher/TeacherComm";
+import TeacherCalendar from "./pages/teacher/TeacherCalendar";
+import TeacherStudents from "./pages/teacher/TeacherStudents";
+import { TeacherAnnouncements } from "./pages/teacher/TeacherComm";
+import { TeacherMeetings, TeacherResources, TeacherSettings } from "./pages/teacher/TeacherSoon";
 import StaffDesk from "./pages/school/StaffDesk";
 import TransportDesk from "./pages/school/TransportDesk";
 import SchoolSection from "./pages/school/SchoolSection";
@@ -147,6 +160,26 @@ function App() {
           <Route path="/school/staff" element={<StaffDesk />} />
           <Route path="/school/transport" element={<TransportDesk />} />
           <Route path="/school/:section" element={<SchoolSection />} />
+        </Route>
+
+
+        {/* Teacher portal: teachers land here after login. Every API behind it is limited to the teacher's own classes. */}
+        <Route element={<ProtectedRoute roles={["TEACHER"]} />}>
+          <Route path="/teacher" element={<TeacherHome />} />
+          <Route path="/teacher/profile" element={<TeacherProfile />} />
+          <Route path="/teacher/classes" element={<TeacherClasses />} />
+          <Route path="/teacher/timetable" element={<TeacherTimetable />} />
+          <Route path="/teacher/attendance" element={<TeacherAttendance />} />
+          <Route path="/teacher/assignments" element={<TeacherAssignments />} />
+          <Route path="/teacher/exams" element={<TeacherExams />} />
+          <Route path="/teacher/progress" element={<TeacherProgress />} />
+          <Route path="/teacher/communication" element={<TeacherComm />} />
+          <Route path="/teacher/calendar" element={<TeacherCalendar />} />
+          <Route path="/teacher/students" element={<TeacherStudents />} />
+          <Route path="/teacher/announcements" element={<TeacherAnnouncements />} />
+          <Route path="/teacher/resources" element={<TeacherResources />} />
+          <Route path="/teacher/meetings" element={<TeacherMeetings />} />
+          <Route path="/teacher/settings" element={<TeacherSettings />} />
         </Route>
 
       </Routes>

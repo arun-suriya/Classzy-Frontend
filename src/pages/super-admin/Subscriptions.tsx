@@ -5,6 +5,7 @@ import { CircleDollarSign, IndianRupee, Info, Loader2, Plus, Trash2, Wallet, X }
 import AdminLayout from "../../components/AdminLayout";
 import {
   api,
+  ApiError,
   type Institution,
   type InstitutionStatus,
   type Payment,
@@ -28,7 +29,8 @@ const rupees = (n: number) => `₹ ${Math.round(n).toLocaleString("en-IN")}`;
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) : "—");
 const plan = (p: PlanType | null) => (p ? p[0] + p.slice(1).toLowerCase() : "—");
 const daysLeft = (iso: string | null) => (iso ? Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000) : null);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => new Date().toLocaleDateString("sv-SE");
+const blankForm = () => ({ institutionId: "", invoiceNo: "", invoiceDate: "", amount: "", paidOn: today(), method: "Bank Transfer", reference: "", note: "" });
 
 const card = "min-w-0 overflow-hidden rounded-xl border border-[#d8e9fb] bg-white shadow-[0_1px_6px_rgba(37,99,235,0.05)]";
 const control = "h-8 w-full rounded-md border border-[#d3dff0] bg-white px-2.5 text-[11px] text-[#17265f] outline-none transition placeholder:text-[#8b9abd] hover:border-blue-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-100";
@@ -47,7 +49,8 @@ export default function Subscriptions() {
   const [showForm, setShowForm] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmId, setConfirmId] = useState<number | null>(null);
-  const [form, setForm] = useState({ institutionId: "", amount: "", paidOn: today(), method: "Bank Transfer", reference: "", note: "" });
+  const [form, setForm] = useState(blankForm);
+  const [fieldErr, setFieldErr] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
@@ -75,6 +78,7 @@ export default function Subscriptions() {
 
   function openForm(institutionId?: number) {
     setForm((f) => ({ ...f, institutionId: institutionId ? String(institutionId) : f.institutionId }));
+    setFieldErr({});
     setShowForm(true);
     setNotice("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -84,22 +88,32 @@ export default function Subscriptions() {
     e.preventDefault();
     if (saving) return;
     const amount = Number(form.amount);
-    if (!form.institutionId) return setError("Please choose an institution.");
-    if (!amount || amount <= 0) return setError("Please enter an amount greater than zero.");
-    if (!form.paidOn) return setError("Please choose the payment date.");
+    const fe: Record<string, string> = {};
+    if (!form.institutionId) fe.institutionId = "Choose an institution.";
+    if (!form.invoiceNo.trim()) fe.invoiceNo = "Enter the invoice number.";
+    if (!form.invoiceDate) fe.invoiceDate = "Choose the date the invoice was raised.";
+    else if (form.invoiceDate > today()) fe.invoiceDate = "Can't be in the future.";
+    else if (form.paidOn && form.invoiceDate > form.paidOn) fe.invoiceDate = "Can't be after the payment date.";
+    if (!amount || amount <= 0) fe.amount = "Enter an amount greater than zero.";
+    if (!form.paidOn) fe.paidOn = "Choose the payment date.";
+    setFieldErr(fe);
+    if (Object.keys(fe).length) return setError("Please fill in the highlighted fields.");
     setSaving(true);
     setError("");
     try {
       const inst = institutions.find((i) => i.id === Number(form.institutionId));
       await api.payments.record({
         institutionId: Number(form.institutionId), amount, paidOn: form.paidOn, planType: inst?.planType ?? null,
+        invoiceNo: form.invoiceNo.trim(), invoiceDate: form.invoiceDate,
         method: form.method.toUpperCase().replace(/ /g, "_"), reference: form.reference || null, note: form.note || null,
       });
       setNotice(`Payment of ${rupees(amount)} recorded${inst ? ` for ${inst.name}` : ""}.`);
-      setForm({ institutionId: "", amount: "", paidOn: today(), method: "Bank Transfer", reference: "", note: "" });
+      setForm(blankForm());
+      setFieldErr({});
       setShowForm(false);
       await load();
     } catch (err) {
+      if (err instanceof ApiError) setFieldErr(err.fieldErrors);
       setError(err instanceof Error ? err.message : "Could not record the payment.");
     } finally {
       setSaving(false);
@@ -116,6 +130,9 @@ export default function Subscriptions() {
       setError(err instanceof Error ? err.message : "Could not delete the payment.");
     }
   }
+
+  const bad = (k: string) => (fieldErr[k] ? "!border-rose-400" : "");
+  const FieldMsg = ({ k }: { k: string }) => (fieldErr[k] ? <span className="mt-0.5 block text-[10px] font-normal text-rose-600">{fieldErr[k]}</span> : null);
 
   const kpis = [
     { label: `Annual Revenue (FY ${summary?.financialYear ?? ""})`, value: summary ? rupees(summary.annualRevenue) : "…", icon: IndianRupee, box: "bg-purple-50 text-purple-600" },
@@ -146,16 +163,27 @@ export default function Subscriptions() {
             <h2 className="mb-3 text-[13px] font-bold text-[#111b69]">Record a payment</h2>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-6">
               <label className="text-[10px] font-bold text-[#17245e] xl:col-span-2">Institution <span className="text-rose-500">*</span>
-                <select className={`${control} mt-1 font-normal`} value={form.institutionId} onChange={(e) => setForm({ ...form, institutionId: e.target.value })}>
+                <select className={`${control} mt-1 font-normal ${bad("institutionId")}`} value={form.institutionId} onChange={(e) => setForm({ ...form, institutionId: e.target.value })}>
                   <option value="">Select institution</option>
                   {institutions.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
                 </select>
+                <FieldMsg k="institutionId" />
+              </label>
+              <label className="text-[10px] font-bold text-[#17245e]">Invoice Number <span className="text-rose-500">*</span>
+                <input className={`${control} mt-1 font-normal ${bad("invoiceNo")}`} value={form.invoiceNo} maxLength={40} onChange={(e) => setForm({ ...form, invoiceNo: e.target.value })} placeholder="e.g. INV-2026-0012" />
+                <FieldMsg k="invoiceNo" />
+              </label>
+              <label className="text-[10px] font-bold text-[#17245e]">Invoice Raised Date <span className="text-rose-500">*</span>
+                <input type="date" max={form.paidOn && form.paidOn < today() ? form.paidOn : today()} className={`${control} mt-1 font-normal ${bad("invoiceDate")}`} value={form.invoiceDate} onChange={(e) => setForm({ ...form, invoiceDate: e.target.value })} />
+                <FieldMsg k="invoiceDate" />
               </label>
               <label className="text-[10px] font-bold text-[#17245e]">Amount (₹) <span className="text-rose-500">*</span>
-                <input type="number" min="1" step="0.01" className={`${control} mt-1 font-normal`} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="e.g. 250000" />
+                <input type="number" min="1" step="0.01" className={`${control} mt-1 font-normal ${bad("amount")}`} value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} placeholder="e.g. 250000" />
+                <FieldMsg k="amount" />
               </label>
               <label className="text-[10px] font-bold text-[#17245e]">Paid on <span className="text-rose-500">*</span>
-                <input type="date" max={today()} className={`${control} mt-1 font-normal`} value={form.paidOn} onChange={(e) => setForm({ ...form, paidOn: e.target.value })} />
+                <input type="date" min={form.invoiceDate || undefined} max={today()} className={`${control} mt-1 font-normal ${bad("paidOn")}`} value={form.paidOn} onChange={(e) => setForm({ ...form, paidOn: e.target.value })} />
+                <FieldMsg k="paidOn" />
               </label>
               <label className="text-[10px] font-bold text-[#17245e]">Method
                 <select className={`${control} mt-1 font-normal`} value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })}>{methods.map((m) => <option key={m}>{m}</option>)}</select>
@@ -163,7 +191,7 @@ export default function Subscriptions() {
               <label className="text-[10px] font-bold text-[#17245e]">Reference <span className="font-normal text-slate-500">(Optional)</span>
                 <input className={`${control} mt-1 font-normal`} value={form.reference} maxLength={100} onChange={(e) => setForm({ ...form, reference: e.target.value })} placeholder="Txn / cheque no." />
               </label>
-              <label className="text-[10px] font-bold text-[#17245e] sm:col-span-2 xl:col-span-6">Note <span className="font-normal text-slate-500">(Optional)</span>
+              <label className="text-[10px] font-bold text-[#17245e] sm:col-span-2 xl:col-span-4">Note <span className="font-normal text-slate-500">(Optional)</span>
                 <input className={`${control} mt-1 font-normal`} value={form.note} maxLength={300} onChange={(e) => setForm({ ...form, note: e.target.value })} />
               </label>
             </div>
@@ -241,13 +269,15 @@ export default function Subscriptions() {
         <section className={card}>
           <div className="border-b border-blue-50 px-3 py-2.5 text-[13px] font-bold text-[#111b69]">Payment history</div>
           <div className="overflow-x-auto px-2 pb-2 pt-2">
-            <table className="w-full min-w-[760px] border-collapse text-left text-[10px]">
-              <thead><tr className="bg-[#f5f9ff] text-[#13205f]">{["Date", "Institution", "Plan", "Method", "Reference", "Amount", ""].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
+            <table className="w-full min-w-[900px] border-collapse text-left text-[10px]">
+              <thead><tr className="bg-[#f5f9ff] text-[#13205f]">{["Paid On", "Invoice No", "Invoice Raised", "Institution", "Plan", "Method", "Reference", "Amount", ""].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
               <tbody>
-                {loading ? <tr><td colSpan={7} className={`${td} py-8 text-center text-[#52638f]`}>Loading…</td></tr>
-                  : payments.length === 0 ? <tr><td colSpan={7} className={`${td} py-8 text-center text-[#52638f]`}>No payments recorded yet. Click “Record Payment” to add one.</td></tr>
+                {loading ? <tr><td colSpan={9} className={`${td} py-8 text-center text-[#52638f]`}>Loading…</td></tr>
+                  : payments.length === 0 ? <tr><td colSpan={9} className={`${td} py-8 text-center text-[#52638f]`}>No payments recorded yet. Click “Record Payment” to add one.</td></tr>
                   : payments.map((p) => <tr key={p.id} className="hover:bg-blue-50/50">
                     <td className={`${td} whitespace-nowrap text-[#455a8c]`}>{date(p.paidOn)}</td>
+                    <td className={`${td} whitespace-nowrap font-semibold text-blue-700`}>{p.invoiceNo ?? "—"}</td>
+                    <td className={`${td} whitespace-nowrap text-[#455a8c]`}>{date(p.invoiceDate)}</td>
                     <td className={`${td} text-[#33477c]`}>{p.institutionName}</td>
                     <td className={`${td} text-[#455a8c]`}>{plan(p.planType)}</td>
                     <td className={`${td} text-[#455a8c]`}>{p.method.toLowerCase().split("_").map((w) => w[0].toUpperCase() + w.slice(1)).join(" ")}</td>

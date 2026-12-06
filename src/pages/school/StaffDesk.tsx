@@ -7,6 +7,7 @@ import { Field, Notice, OutlineButton, PrimaryButton, controlClass } from "../su
 import { errText } from "../super-admin/SettingsShared";
 import SchoolLayout from "./SchoolLayout";
 import { FieldErr, Kpi, Tabs, fieldErrs, shortDay, t12, tint } from "./DeskShared";
+import { AccessDialog, LoginBadge, useLoginStates } from "./AccessUi";
 import { Item, Menu, Modal, Pager, Table, td } from "./SchoolUi";
 
 const TABS = ["Overview", "Staff Directory", "Leave Management", "Performance", "Training & Development", "Recruitment"] as const;
@@ -25,13 +26,14 @@ function Actions({ onCancel, onSave, busy, label }: { onCancel: () => void; onSa
 }
 
 // ------------------------------------------------------------------ staff form
-function StaffForm({ c, staff, onClose, onSaved }: { c: Ctx; staff: SfStaff | null; onClose: () => void; onSaved: (m: string) => void }) {
+function StaffForm({ c, staff, onClose, onSaved }: { c: Ctx; staff: SfStaff | null; onClose: () => void; onSaved: (m: string, newId?: number) => void }) {
+  const [withLogin, setWithLogin] = useState(false);
   const [f, setF] = useState({ fullName: staff?.name ?? "", email: staff?.email ?? "", phone: staff?.phone ?? "", departmentId: staff?.departmentId ?? null as number | null, designation: staff?.designation ?? "", staffType: staff?.staffType ?? "", joiningDate: staff?.joiningDate ?? c.opts.today });
   const [errs, setErrs] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const save = async () => {
     setBusy(true); setErrs({});
-    try { if (staff) await api.schoolStaff.update(staff.id, f); else { const r = await api.schoolStaff.create(f); onSaved(`Staff added with ID ${r.code}.`); return; } onSaved("Staff updated."); }
+    try { if (staff) await api.schoolStaff.update(staff.id, f); else { const r = await api.schoolStaff.create(f); onSaved(`Staff added with ID ${r.code}.`, withLogin ? r.id : undefined); return; } onSaved("Staff updated."); }
     catch (e) { const fe = fieldErrs(e); if (fe) setErrs(fe); else c.onError(errText(e)); } finally { setBusy(false); }
   };
   return (
@@ -46,7 +48,8 @@ function StaffForm({ c, staff, onClose, onSaved }: { c: Ctx; staff: SfStaff | nu
         <Field label="Joining Date" required><input type="date" value={f.joiningDate} onChange={(e) => setF({ ...f, joiningDate: e.target.value })} className={controlClass} /><FieldErr errs={errs} k="joiningDate" /></Field>
       </div>
       {c.opts.departments.length === 0 && <Notice tone="info">There are no departments yet. Close this and use Department Management on the Overview tab first.</Notice>}
-      <p className="text-[11px] text-slate-500">This adds the person to the staff list. It doesn't create a login; sign-in accounts are managed in Settings.</p>
+      {!staff && <label className="flex items-center gap-2 text-[13px] text-[#17245e]"><input type="checkbox" checked={withLogin} onChange={(e) => setWithLogin(e.target.checked)} />Create a sign-in account after saving</label>}
+      <p className="text-[11px] text-slate-500">You can also create, reset or disable a login later from the ⋮ menu in the Staff Directory.</p>
       <Actions onCancel={onClose} onSave={() => void save()} busy={busy} label={staff ? "Save Changes" : "Save Staff"} />
     </Modal>
   );
@@ -125,6 +128,8 @@ function DirectoryTab({ c }: { c: Ctx }) {
   const [data, setData] = useState<{ items: SfStaff[]; total: number } | null>(null);
   const [form, setForm] = useState<{ staff: SfStaff | null } | null>(null);
   const [menu, setMenu] = useState<string | null>(null);
+  const [access, setAccess] = useState<{ id: number; name: string } | null>(null);
+  const logins = useLoginStates("staff", c.onError);
   const size = 10;
   useEffect(() => { const t = setTimeout(() => { setDq(q); setPage(0); }, 300); return () => clearTimeout(t); }, [q]);
   const load = useCallback(() => { api.schoolStaff.directory({ q: dq, departmentId: dept, type, status, page, size }).then(setData).catch((e) => c.onError(errText(e))); }, [dq, dept, type, status, page]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -142,15 +147,17 @@ function DirectoryTab({ c }: { c: Ctx }) {
         <Field label="Status" className="w-36"><select value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }} className={controlClass}><option value="">All</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select></Field>
         <PrimaryButton type="button" className="ml-auto" onClick={() => setForm({ staff: null })}><Plus size={14} />Add Staff</PrimaryButton>
       </div>
-      <Table heads={["Staff ID", "Name", "Department", "Role", "Status", ""]} colSpan={6} empty={data && data.items.length === 0 ? "No staff match these filters." : !data ? "Loading…" : undefined}>
+      <Table heads={["Staff ID", "Name", "Department", "Role", "Status", "Login", ""]} colSpan={7} empty={data && data.items.length === 0 ? "No staff match these filters." : !data ? "Loading…" : undefined}>
         {data?.items.map((s) => (
           <tr key={s.id}><td className={td}>{s.code}</td><td className={td}>{s.name}<div className="text-[11px] text-slate-500">{s.email ?? ""}</div></td><td className={td}>{s.department ?? "—"}</td><td className={td}>{s.designation ?? s.typeLabel}</td>
             <td className={td}>{tint(SA, String(s.active))}{s.onLeave && <span className="ml-1 rounded-md bg-yellow-100 px-2 py-1 text-[10px] font-semibold text-yellow-800">On leave</span>}</td>
-            <td className={td}><Menu id={`s${s.id}`} open={menu} setOpen={setMenu}><Item onClick={() => setForm({ staff: s })}>Edit</Item><Item danger={s.active} onClick={() => void toggle(s)}>{s.active ? "Deactivate" : "Reactivate"}</Item></Menu></td></tr>
+            <td className={td}><LoginBadge state={logins.rows[s.id]?.primary ?? "NONE"} /></td>
+            <td className={td}><Menu id={`s${s.id}`} open={menu} setOpen={setMenu}><Item onClick={() => setForm({ staff: s })}>Edit</Item><Item onClick={() => setAccess({ id: s.id, name: s.name })}>Manage login</Item><Item danger={s.active} onClick={() => void toggle(s)}>{s.active ? "Deactivate" : "Reactivate"}</Item></Menu></td></tr>
         ))}
       </Table>
       <Pager page={page} size={size} total={data?.total ?? 0} set={setPage} />
-      {form && <StaffForm c={c} staff={form.staff} onClose={() => setForm(null)} onSaved={(m) => { setForm(null); c.flash(m); c.refreshOpts(); load(); }} />}
+      {form && <StaffForm c={c} staff={form.staff} onClose={() => setForm(null)} onSaved={(m, newId) => { setForm(null); c.flash(m); c.refreshOpts(); load(); logins.reload(); if (newId) setAccess({ id: newId, name: "New staff member" }); }} />}
+      {access && <AccessDialog kind="staff" id={access.id} title={`Login · ${access.name}`} onClose={() => setAccess(null)} onChanged={logins.reload} />}
     </div>
   );
 }

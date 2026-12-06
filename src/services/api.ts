@@ -52,7 +52,7 @@ export type InstitutionInput = {
   altEmail: string | null; altPhoneCode: string | null; altPhone: string | null; address: string | null;
   country: string | null; state: string | null; city: string | null; pinCode: string | null;
   academicStartMonth: number | null; dateFormat: string | null; timeZone: string | null; language: string | null;
-  gradingSystem: GradingSystemType | null; currency: string | null; workingDays: Weekday[];
+  gradingSystem: GradingSystemType | null; currency: string | null; workingDays: Weekday[]; saturdayWeeks?: number[];
   startTime: string | null; endTime: string | null; planType: PlanType | null;
   subscriptionStart: string | null; subscriptionEnd: string | null;
   expectedStudents: number | null; expectedTeachers: number | null; modules: ModuleCode[]; draft: boolean;
@@ -105,9 +105,11 @@ export type RevenueSummary = { annualRevenue: number; financialYear: string; thi
 export type Payment = {
   id: number; institutionId: number; institutionName: string; amount: number; paidOn: string;
   planType: PlanType | null; method: string; reference: string | null; note: string | null;
+  invoiceNo: string | null; invoiceDate: string | null;
 };
 export type PaymentInput = {
   institutionId: number; amount: number; paidOn: string; planType?: PlanType | null; method?: string; reference?: string | null; note?: string | null;
+  invoiceNo: string; invoiceDate: string;
 };
 export type SuperAdminDashboard = {
   users: { students: number; teachers: number; parents: number | null; staff: number };
@@ -726,7 +728,159 @@ export interface TrStaff { key: string; kind: string; id: number; name: string; 
 export interface TrStaffBody { role: string; name: string; phone: string; licenseNo: string; licenseExpiry: string; vehicleId: number | null; status: string }
 
 
+// ---------------------------------------------------------------- teacher portal
+export interface TcSecOpt { sectionId: number; classId: number; label: string; classTeacher: boolean }
+export interface TcPair { sectionId: number; subjectId: number; sectionLabel: string; subject: string }
+export interface TcOptions { today: string; linked: boolean; sections: TcSecOpt[]; pairs: TcPair[]; minAttendance: number; schoolName: string | null; designation: string | null; yearName: string | null }
+export interface TcQual { id: number; title: string; institute: string | null; year: number | null; status: "PENDING" | "VERIFIED" }
+export interface TcAssignRow { subject: string; classLabel: string; role: string }
+export interface TcNotif { assignEmail: boolean; assignApp: boolean; parentEmail: boolean; parentApp: boolean; announceEmail: boolean; announceApp: boolean }
+export interface TcPrefs { language: string; timeZone: string; dateFormat: string; defaultSectionId: number | null }
+export interface TcProfile { linked: boolean; id: number | null; name: string | null; staffCode: string | null; email: string | null; phone: string | null; designation: string | null; department: string | null; joiningDate: string | null; about: string | null; subjects: string[]; classTeacherOf: string[]; sectionsTaught: number; quals: TcQual[]; firstName: string | null; lastName: string | null; yearName: string | null; classes: string[]; assignments: TcAssignRow[]; notif: TcNotif; prefs: TcPrefs; sectionOptions: TcSecOpt[] }
+export interface TcPeriod { slot: string; start: string; end: string; type: string; sectionLabel: string; sectionId: number; subject: string; room: string | null; status: string }
+export interface TcTodo { kind: string; title: string; detail: string; tag: string; link: string }
+export interface TcChip { label: string; students: number }
+export interface TcEvent { id: number; title: string; date: string; endDate: string; time: string | null; location: string | null; category: string }
+export interface TcNotice { id: number; title: string; body: string; publishDate: string; audience: string }
+export interface TcHome { linked: boolean; today: string; name: string | null; designation: string | null; schoolName: string | null; yearName: string | null; sections: number; students: number; periodsToday: number; periodsDone: number; attendanceMarked: number; attendanceTotal: number; attendancePending: number; toGrade: number; marksPending: number; messagesSent: number; classes: TcChip[]; schedule: TcPeriod[]; todo: TcTodo[]; events: TcEvent[]; notices: TcNotice[] }
+export interface TcClass { sectionId: number; classId: number; grade: string; section: string; label: string; room: string | null; students: number; classTeacher: boolean; subjects: string[]; attendancePct: number | null; atRisk: number; classTeacherName: string | null; yearName: string | null }
+export interface TcRosterRow { studentId: number; admissionNo: string; name: string; guardian: string | null; guardianPhone: string | null; attendancePct: number | null; atRisk: boolean }
+export interface TcRoster { info: TcClass; students: TcRosterRow[] }
+export interface TcSlot { id: number; name: string; start: string; end: string; type: string }
+export interface TcCell { dow: number; slotId: number; sectionId: number; sectionLabel: string; subject: string; room: string | null }
+export interface TcFile { id: number; name: string; size: number }
+export interface TcAttach { id: number; fileId: number | null; fileName: string | null }
+export interface TcQuestion { id: number; subjectId: number | null; subject: string | null; topic: string | null; qtype: string; text: string; marks: number }
+export interface TcQuestionBody { subjectId: number | null; topic: string; qtype: string; text: string; marks: number | null }
+export interface TcTerm { id: number; name: string }
+export interface TcTest { examId: number; sectionId: number; subjectId: number; sectionLabel: string; subject: string; name: string; termId: number | null; term: string | null; date: string; startTime: string | null; endTime: string | null; maxMarks: number; examStatus: string; phase: string; mine: boolean; canEdit: boolean; instructions: string | null; fileId: number | null; fileName: string | null; resultStatus: string; entered: number; total: number }
+export interface TcTestBody { sectionId: number | null; subjectId: number | null; termId: number | null; name: string; date: string; startTime: string; endTime: string; maxMarks: number | null; instructions: string; fileId: number | null; status: string }
+export interface TcAttException { studentId: number; admissionNo: string; name: string; status: string; remarks: string | null }
+export interface TcAttDaySummary { date: string; sectionLabel: string; schoolDay: boolean; offReason: string | null; canEdit: boolean; total: number; marked: number; present: number; absent: number; late: number; onLeave: number; exceptions: TcAttException[] }
+export interface TcAttReportRow { studentId: number; admissionNo: string; name: string; present: number; absent: number; late: number; onLeave: number; marked: number; pct: number | null }
+export interface TcAttReport { sectionLabel: string; from: string; to: string; minPercent: number; students: number; days: number; classPct: number | null; rows: TcAttReportRow[] }
+export interface TcMonthDay { date: string; lessons: number; holiday: string | null; events: TcEvent[] }
+export interface TcMonth { month: string; days: TcMonthDay[] }
+export interface TcWeek { slots: TcSlot[]; cells: TcCell[]; unpublishedSections: number; periodsPerWeek: number }
+export interface TcAttSummary { sectionId: number; label: string; total: number; marked: number; present: number; absent: number; late: number; onLeave: number }
+export interface TcLeave { id: number; student: string; admissionNo: string; section: string; type: string; from: string; to: string; reason: string | null; status: string }
+export interface TcAttToday { date: string; sections: TcAttSummary[]; leaves: TcLeave[] }
+export interface TcExamTask { examId: number; exam: string; examType: string; startDate: string; endDate: string; sectionId: number; sectionLabel: string; subjectId: number; subject: string; paperDate: string | null; paperTime: string | null; maxMarks: number | null; resultStatus: string; entered: number; total: number }
+export interface TcStudentProgress { studentId: number; admissionNo: string; name: string; attendancePct: number | null; examPct: number | null; assignmentPct: number | null; assignmentsDone: number; assignmentsTotal: number; atRisk: boolean; grade: string | null }
+export interface TcProgress { sectionLabel: string; subjectId: number | null; subject: string | null; students: number; avgAttendance: number | null; avgExam: number | null; avgAssignment: number | null; atRisk: number; minAttendance: number; rows: TcStudentProgress[] }
+export interface TcInbox { source: string; id: number; from: string; subject: string; when: string; unread: boolean; hasFile: boolean }
+export interface TcOut { source: string; id: number; to: string; subject: string; when: string }
+export interface TcMsgDetail { source: string; id: number; from: string; to: string | null; subject: string; body: string; when: string; fileId: number | null; fileName: string | null }
+export interface TcRecip { kind: "ADMIN" | "CLASS" | "TEACHER"; id: number | null; label: string }
+export interface TcComposeBody { kind: string; id: number | null; subject: string; body: string; fileId: number | null }
+export interface TcParent { studentId: number; admissionNo: string | null; student: string; guardian: string | null; phone: string | null; lastContact: string | null; messages: number }
+export interface TcThreadMsg { id: number; direction: "OUT" | "IN"; author: string; subject: string; body: string; when: string; fileId: number | null; fileName: string | null }
+export interface TcThread { studentId: number; student: string; guardian: string | null; phone: string | null; section: string; messages: TcThreadMsg[] }
+export interface TcAnn { id: number; title: string; body: string; status: string; audience: string; sectionId: number | null; sectionLabel: string | null; publishDate: string; mine: boolean; by: string | null }
+export interface TcAnnBody { sectionId: number | null; title: string; body: string; status: string }
+export interface TcSubProg { subject: string; examPct: number | null; assignmentPct: number | null; done: number; total: number }
+export interface TcExamProg { exam: string; subject: string; date: string; marks: number | null; max: number; absent: boolean }
+export interface TcStudentDetail { studentId: number; name: string; admissionNo: string | null; section: string; guardian: string | null; attendancePct: number | null; examPct: number | null; grade: string | null; assignmentPct: number | null; minAttendance: number; subjects: TcSubProg[]; exams: TcExamProg[] }
+export interface TcColumn { code: string; label: string }
+export interface TcReportBody { sectionId: number | null; termId: number | null; columns: string[]; title: string }
+export interface TcReportTable { title: string; subtitle: string; heads: string[]; rows: string[][] }
+export interface TcSavedBody { name: string; sectionId: number | null; termId: number | null; columns: string[] }
+export interface TcSaved { id: number; name: string; source: string; sectionId: number | null; sectionLabel: string | null; termId: number | null; columns: string[] }
+export interface TcSent { id: number; subject: string; audience: string; channel: string; status: string; when: string; recipients: number }
+
+// ---------------------------------------------------------------- school logins (staff / student / parent)
+export interface AcSlot { slot: string; label: string; person: string; state: "NONE" | "ACTIVE" | "DISABLED"; userId: number | null; email: string | null; suggestedEmail: string | null; canSignIn: boolean; note: string | null; roleOptions: string[]; sharedChildren: number }
+export interface AcLoginRow { id: number; primary: string; parent: string | null }
+export interface AcIssued { slot: AcSlot; temporaryPassword: string | null; reused: boolean }
+
 export const api = {
+  schoolAccess: {
+    states: (kind: "staff" | "student") => request<AcLoginRow[]>("GET", `/school/access/states${qs({ kind })}`),
+    slots: (kind: "staff" | "student", id: number) => request<AcSlot[]>("GET", `/school/access/${kind}/${id}`),
+    create: (slot: string, id: number, b: { email: string; roleCode: string }) => request<AcIssued>("POST", `/school/access/${slot.toLowerCase()}/${id}/create`, b),
+    reset: (slot: string, id: number) => request<AcIssued>("POST", `/school/access/${slot.toLowerCase()}/${id}/reset`),
+    setActive: (slot: string, id: number, active: boolean) => request<AcSlot>("POST", `/school/access/${slot.toLowerCase()}/${id}/status`, { active }),
+  },
+  teacher: {
+    options: () => request<TcOptions>("GET", "/teacher/options"),
+    home: () => request<TcHome>("GET", "/teacher/home"),
+    profile: () => request<TcProfile>("GET", "/teacher/profile"),
+    saveProfile: (b: { firstName: string; lastName: string; phone: string; about: string }) => request<TcProfile>("PUT", "/teacher/profile", b),
+    saveNotifications: (b: TcNotif) => request<TcProfile>("PUT", "/teacher/profile/notifications", b),
+    savePreferences: (b: TcPrefs) => request<TcProfile>("PUT", "/teacher/profile/preferences", b),
+    addQual: (b: { title: string; institute: string; year: number | null }) => request<TcProfile>("POST", "/teacher/profile/quals", b),
+    removeQual: (id: number) => request<TcProfile>("DELETE", `/teacher/profile/quals/${id}`),
+    classes: () => request<TcClass[]>("GET", "/teacher/classes"),
+    roster: (sectionId: number) => request<TcRoster>("GET", `/teacher/classes/${sectionId}/students`),
+    timetable: () => request<TcWeek>("GET", "/teacher/timetable"),
+    timetableMonth: (month: string) => request<TcMonth>("GET", `/teacher/timetable/month${qs({ month })}`),
+    attendanceToday: (date: string) => request<TcAttToday>("GET", `/teacher/attendance/today${qs({ date })}`),
+    testTerms: () => request<TcTerm[]>("GET", "/teacher/tests/terms"),
+    tests: (f: { sectionId?: number | null; termId?: number | null; subjectId?: number | null }) => request<TcTest[]>("GET", `/teacher/tests${qs({ ...f })}`),
+    createTest: (b: TcTestBody) => request<{ examId: number }>("POST", "/teacher/tests", b),
+    updateTest: (t: { examId: number; sectionId: number; subjectId: number }, b: TcTestBody) => request<{ examId: number }>("PUT", `/teacher/tests/${t.examId}/${t.sectionId}/${t.subjectId}`, b),
+    removeTest: (t: { examId: number; sectionId: number; subjectId: number }) => request<unknown>("DELETE", `/teacher/tests/${t.examId}/${t.sectionId}/${t.subjectId}`),
+    uploadFile: (file: File) => { const f = new FormData(); f.append("file", file); return request<TcFile>("POST", "/teacher/files", f); },
+    /** Files need the sign-in token, so they are fetched here and saved by the caller. */
+    downloadFile: async (id: number): Promise<Blob> => {
+      const token = session.token();
+      let res: Response;
+      try { res = await fetch(`${BASE_URL}/teacher/files/${id}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); }
+      catch { throw new ApiError("Can't reach the server. Check that the backend is running.", 0); }
+      if (!res.ok) { const d = await res.json().catch(() => null); throw new ApiError(d?.message ?? `Download failed (${res.status}).`, res.status); }
+      return res.blob();
+    },
+    attachments: (kind: "homework" | "assignments") => request<TcAttach[]>("GET", `/teacher/attachments${qs({ kind })}`),
+    attach: (kind: "homework" | "assignments", id: number, fileId: number | null) => request<TcAttach>("PUT", `/teacher/attachments/${kind}/${id}`, { fileId }),
+    questions: (f: { q?: string; topic?: string; type?: string; subjectId?: number | null }) => request<TcQuestion[]>("GET", `/teacher/questions${qs({ ...f })}`),
+    addQuestion: (b: TcQuestionBody) => request<TcQuestion>("POST", "/teacher/questions", b),
+    updateQuestion: (id: number, b: TcQuestionBody) => request<TcQuestion>("PUT", `/teacher/questions/${id}`, b),
+    deleteQuestion: (id: number) => request<unknown>("DELETE", `/teacher/questions/${id}`),
+    attendanceSummary: (date: string, sectionId: number) => request<TcAttDaySummary>("GET", `/teacher/attendance/summary${qs({ date, sectionId })}`),
+    attendanceReport: (sectionId: number, from: string, to: string) => request<TcAttReport>("GET", `/teacher/attendance/report${qs({ sectionId, from, to })}`),
+    daily: (date: string, sectionId: number) => request<AtDaily>("GET", `/teacher/attendance/daily${qs({ date, sectionId })}`),
+    saveDaily: (b: { date: string; sectionId: number; rows: { studentId: number; status: string | null; remarks: string }[] }) => request<AtDaily>("PUT", "/teacher/attendance/daily", b),
+    homework: (sectionId: number | null) => request<AcaHw[]>("GET", `/teacher/homework${qs({ sectionId })}`),
+    createHomework: (b: AcaHwBody) => request<{ id: number }>("POST", "/teacher/homework", b),
+    updateHomework: (id: number, b: AcaHwBody) => request<{ id: number }>("PUT", `/teacher/homework/${id}`, b),
+    homeworkStatus: (id: number, status: string) => request<unknown>("POST", `/teacher/homework/${id}/status`, { status }),
+    removeHomework: (id: number) => request<void>("DELETE", `/teacher/homework/${id}`),
+    assignments: (sectionId: number | null) => request<AcaAsg[]>("GET", `/teacher/assignments${qs({ sectionId })}`),
+    createAssignment: (b: AcaAsgBody) => request<{ id: number }>("POST", "/teacher/assignments", b),
+    updateAssignment: (id: number, b: AcaAsgBody) => request<{ id: number }>("PUT", `/teacher/assignments/${id}`, b),
+    assignmentStatus: (id: number, status: string) => request<unknown>("POST", `/teacher/assignments/${id}/status`, { status }),
+    removeAssignment: (id: number) => request<void>("DELETE", `/teacher/assignments/${id}`),
+    submissions: (id: number) => request<AcaSubmission[]>("GET", `/teacher/assignments/${id}/submissions`),
+    saveSubmission: (id: number, studentId: number, b: { submitted: boolean; marks?: number | null; remarks?: string }) => request<unknown>("PUT", `/teacher/assignments/${id}/submissions/${studentId}`, b),
+    exams: () => request<TcExamTask[]>("GET", "/teacher/exams"),
+    entry: (examId: number, subjectId: number, sectionId: number) => request<ExEntry>("GET", `/teacher/exams/${examId}/entry${qs({ subjectId, sectionId })}`),
+    saveMarks: (examId: number, b: { subjectId: number; sectionId: number; rows: { studentId: number; marks: number | null; absent: boolean }[] }) => request<ExEntry>("PUT", `/teacher/exams/${examId}/entry`, b),
+    submitMarks: (examId: number, b: { subjectId: number; sectionId: number }) => request<ExEntry>("POST", `/teacher/exams/${examId}/submit`, b),
+    progress: (sectionId: number, subjectId: number | null, termId: number | null = null) => request<TcProgress>("GET", `/teacher/progress${qs({ sectionId, subjectId, termId })}`),
+    sent: () => request<TcSent[]>("GET", "/teacher/messages"),
+    send: (b: { sectionId: number | null; channel: string; subject: string; body: string }) => request<{ id: number; status: string; recipients?: number; reachable?: number }>("POST", "/teacher/messages", b),
+    announcements: () => request<TcNotice[]>("GET", "/teacher/announcements"),
+    inbox: () => request<TcInbox[]>("GET", "/teacher/inbox"),
+    outbox: () => request<TcOut[]>("GET", "/teacher/outbox"),
+    readAll: () => request<unknown>("POST", "/teacher/inbox/read-all", {}),
+    message: (source: string, id: number) => request<TcMsgDetail>("GET", `/teacher/inbox/${source}/${id}`),
+    recipients: () => request<TcRecip[]>("GET", "/teacher/recipients"),
+    compose: (b: TcComposeBody) => request<{ id?: number; recipients?: number; reachable?: number }>("POST", "/teacher/compose", b),
+    parents: (sectionId: number, studentId: number | null) => request<TcParent[]>("GET", `/teacher/parents${qs({ sectionId, studentId })}`),
+    thread: (studentId: number) => request<TcThread>("GET", `/teacher/parents/${studentId}/thread`),
+    postThread: (studentId: number, b: { direction: "OUT" | "IN"; subject: string; body: string }) => request<TcThread>("POST", `/teacher/parents/${studentId}/thread`, b),
+    notices: (sectionId: number | null) => request<TcAnn[]>("GET", `/teacher/notices${qs({ sectionId })}`),
+    addNotice: (b: TcAnnBody) => request<{ id: number }>("POST", "/teacher/notices", b),
+    updateNotice: (id: number, b: TcAnnBody) => request<{ id: number }>("PUT", `/teacher/notices/${id}`, b),
+    deleteNotice: (id: number) => request<unknown>("DELETE", `/teacher/notices/${id}`),
+    studentProgress: (studentId: number, termId: number | null) => request<TcStudentDetail>("GET", `/teacher/progress/student/${studentId}${qs({ termId })}`),
+    reportColumns: () => request<TcColumn[]>("GET", "/teacher/reports/columns"),
+    runReport: (b: TcReportBody) => request<TcReportTable>("POST", "/teacher/reports/run", b),
+    savedReports: () => request<TcSaved[]>("GET", "/teacher/reports/saved"),
+    saveReport: (b: TcSavedBody) => request<TcSaved>("POST", "/teacher/reports/saved", b),
+    deleteReport: (id: number) => request<unknown>("DELETE", `/teacher/reports/saved/${id}`),
+    calendar: (month: string) => request<TcEvent[]>("GET", `/teacher/calendar${qs({ month })}`),
+  },
   auth: {
     async login(email: string, password: string, remember = true): Promise<UserInfo> {
       session.clear();                                        // never mix an old session with a new one

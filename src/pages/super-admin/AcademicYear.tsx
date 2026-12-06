@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, Plus } from "lucide-react";
 import AdminLayout from "../../components/AdminLayout";
 import { api } from "../../services/api";
@@ -10,6 +10,32 @@ import {
 import { ContextBar, errText, useActiveInstitution } from "./SettingsShared";
 
 const blank: AcademicYearInput = { name: "", shortName: "", startDate: "", endDate: "", current: false, active: true, description: "" };
+
+/* ---- auto-populated years --------------------------------------------------------------------
+ * A year is named "2026-2027": it starts in the first year and ends in the second. The date pickers
+ * only allow dates inside those calendar years (Jan-Dec), and a new year is pre-filled with the
+ * first year the school doesn't have yet, starting from the current system year.
+ */
+const pad = (n: number) => String(n).padStart(2, "0");
+const ymd = (y: number, m: number, d: number) => `${y}-${pad(m)}-${pad(d)}`;
+const lastDay = (y: number, m: number) => new Date(y, m, 0).getDate();
+const dayAfter = (iso: string) => { const [y, m, d] = iso.split("-").map(Number); const t = new Date(y, m - 1, d + 1); return ymd(t.getFullYear(), t.getMonth() + 1, t.getDate()); };
+const yearsOf = (name: string): [number, number] | null => { const m = /^\s*(\d{4})\s*[-–]\s*(\d{4})\s*$/.exec(name); return m && Number(m[2]) === Number(m[1]) + 1 ? [Number(m[1]), Number(m[2])] : null; };
+const yearName = (y: number) => `${y}-${y + 1}`;
+
+/** Default dates for the year starting in `y`, from the school's academic start month (April if unknown). */
+function defaults(y: number, month: number): Pick<AcademicYearInput, "name" | "shortName" | "startDate" | "endDate"> {
+  const endY = month === 1 ? y : y + 1, endM = month === 1 ? 12 : month - 1;
+  return { name: yearName(y), shortName: `AY_${yearName(y)}`, startDate: ymd(y, month, 1), endDate: ymd(endY, endM, lastDay(endY, endM)) };
+}
+
+/** First year, from this year on, that the school has no academic year for. */
+function nextYear(list: { name: string; startDate: string }[]): number {
+  const taken = new Set(list.map((y) => yearsOf(y.name)?.[0] ?? Number(y.startDate.slice(0, 4))));
+  let y = new Date().getFullYear();
+  while (taken.has(y)) y += 1;
+  return y;
+}
 
 export default function AcademicYear() {
   const inst = useActiveInstitution();
@@ -23,23 +49,31 @@ export default function AcademicYear() {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
+  const startMonth = useRef(4);
+  const touchedDates = useRef(false);
 
   const toForm = (y: Year): AcademicYearInput => ({
     name: y.name, shortName: y.shortName ?? "", startDate: y.startDate, endDate: y.endDate,
     current: y.current, active: y.active, description: y.description ?? "",
   });
 
+  const suggest = (list: Year[]): AcademicYearInput => {
+    touchedDates.current = false;
+    return { ...blank, ...defaults(nextYear(list), startMonth.current), current: list.length === 0 };
+  };
+
   const load = useCallback(async (select?: number | "keep") => {
     if (institutionId === null) { setYears([]); setLoading(false); return; }
     setLoading(true);
     try {
+      try { startMonth.current = (await api.institutions.get(institutionId)).academicStartMonth || 4; } catch { /* keep April */ }
       const list = await api.years.list();
       setYears(list);
       setError("");
       setEditingId((prev) => {
         const target = select === undefined || select === "keep" ? prev : select;
         const found = list.find((y) => y.id === target) ?? (select === undefined ? list.find((y) => y.current) ?? list[0] : undefined);
-        setForm(found ? toForm(found) : { ...blank });
+        setForm(found ? toForm(found) : suggest(list));
         return found ? found.id : null;
       });
     } catch (e) {
@@ -60,7 +94,7 @@ export default function AcademicYear() {
 
   const set = <K extends keyof AcademicYearInput>(k: K, v: AcademicYearInput[K]) => { setForm((f) => ({ ...f, [k]: v })); setError(""); setNotice(""); };
 
-  function startNew() { setEditingId(null); setForm({ ...blank }); setError(""); setNotice(""); }
+  function startNew() { setEditingId(null); setForm(suggest(years)); setError(""); setNotice(""); }
   function edit(y: Year) { setEditingId(y.id); setForm(toForm(y)); setError(""); setNotice(""); }
 
   async function remove(y: Year) {
@@ -74,9 +108,25 @@ export default function AcademicYear() {
     } catch (e) { setError(errText(e)); }
   }
 
+  /** Year Name drives the date limits. On a new year, typing a valid name refills the dates and short name. */
+  function setName(v: string) {
+    const yrs = yearsOf(v);
+    setForm((f) => ({ ...f, name: v, ...(editingId === null && yrs && !touchedDates.current ? { ...defaults(yrs[0], startMonth.current), name: v } : {}) }));
+    setError(""); setNotice("");
+  }
+  const yrs = yearsOf(form.name);
+  const startMin = yrs ? ymd(yrs[0], 1, 1) : undefined;
+  const startMax = yrs ? ymd(yrs[0], 12, 31) : undefined;
+  const endMin = yrs ? (startMonth.current === 1 ? undefined : ymd(yrs[1], 1, 1)) : undefined;
+  const endMax = yrs ? ymd(yrs[1], 12, 31) : undefined;
+  const endFloor = form.startDate ? dayAfter(form.startDate) : undefined;
+  const endLow = endMin && endFloor ? (endMin > endFloor ? endMin : endFloor) : endMin ?? endFloor;
+
   async function save() {
     if (!form.name.trim() || !form.startDate || !form.endDate) { setError("Please complete Year Name, Start Date and End Date."); return; }
     if (form.endDate <= form.startDate) { setError("End Date must be after the Start Date."); return; }
+    if (yrs && (form.startDate < startMin! || form.startDate > startMax!)) { setError(`Start Date must be in ${yrs[0]} (January to December).`); return; }
+    if (yrs && (form.endDate > endMax! || (endMin && form.endDate < endMin))) { setError(`End Date must be in ${yrs[1]} (January to December).`); return; }
     setSaving(true);
     try {
       const body: AcademicYearInput = {
@@ -143,9 +193,9 @@ export default function AcademicYear() {
           onSave={() => void save()}
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Field label="Year Name" required><input className={controlClass} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. 2026 - 2027" /></Field>
-            <Field label="Start Date" required><input type="date" className={controlClass} value={form.startDate} onChange={(e) => set("startDate", e.target.value)} /></Field>
-            <Field label="End Date" required><input type="date" className={controlClass} value={form.endDate} min={form.startDate} onChange={(e) => set("endDate", e.target.value)} /></Field>
+            <Field label="Year Name" required><input className={controlClass} value={form.name} onChange={(e) => setName(e.target.value)} placeholder="e.g. 2026-2027" /></Field>
+            <Field label="Start Date" required><input type="date" className={controlClass} value={form.startDate} min={startMin} max={startMax} onChange={(e) => { touchedDates.current = true; set("startDate", e.target.value); }} /></Field>
+            <Field label="End Date" required><input type="date" className={controlClass} value={form.endDate} min={endLow} max={endMax} onChange={(e) => { touchedDates.current = true; set("endDate", e.target.value); }} /></Field>
             <Field label="Status">
               <div className="flex h-8 items-center gap-5">
                 <Toggle checked={form.active} onChange={(v) => set("active", v)} />
@@ -154,7 +204,7 @@ export default function AcademicYear() {
                 </label>
               </div>
             </Field>
-            <Field label="Short Name"><input className={controlClass} value={form.shortName ?? ""} onChange={(e) => set("shortName", e.target.value)} placeholder="e.g. AY2026" /></Field>
+            <Field label="Short Name"><input className={controlClass} value={form.shortName ?? ""} onChange={(e) => set("shortName", e.target.value)} placeholder="e.g. AY_2026-2027" /></Field>
             <Field label="Description" className="sm:col-span-1 lg:col-span-3">
               <textarea className={textareaClass} value={form.description ?? ""} onChange={(e) => set("description", e.target.value)} placeholder="Short description (optional)" />
             </Field>

@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import AdminLayout from "../../components/AdminLayout";
+import { INDIA_LOCATIONS, INDIA_STATES } from "./indiaLocations";
 import {
   ApiError,
   api,
@@ -58,6 +59,7 @@ type FormState = {
   gradingSystem: string;
   currency: string;
   workingDays: string[];
+  saturdayWeeks: number[];
   startTime: string;
   endTime: string;
   planType: string;
@@ -66,6 +68,28 @@ type FormState = {
   expectedStudents: string;
   expectedTeachers: string;
 };
+
+/* ---- subscription validity: pick a start date and a duration, or choose the end date yourself ---- */
+const DURATIONS: { key: string; label: string; days?: number; months?: number }[] = [
+  { key: "14d", label: "14 days", days: 14 },
+  { key: "30d", label: "30 days", days: 30 },
+  { key: "3m", label: "3 months", months: 3 },
+  { key: "6m", label: "6 months", months: 6 },
+  { key: "1y", label: "1 year", months: 12 },
+  { key: "2y", label: "2 years", months: 24 },
+  { key: "3y", label: "3 years", months: 36 },
+  { key: "custom", label: "Custom (pick end date)" },
+];
+const isoLocal = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+/** Last day of a subscription that starts on `start` and runs for the chosen duration. */
+function endFor(start: string, key: string): string {
+  const d = DURATIONS.find((x) => x.key === key);
+  if (!start || !d || key === "custom") return "";
+  const [y, m, day] = start.split("-").map(Number);
+  const end = d.days ? new Date(y, m - 1, day + d.days - 1) : new Date(y, m - 1 + (d.months ?? 0), day - 1);
+  return isoLocal(end);
+}
+const todayIso = isoLocal(new Date());
 
 const initialForm: FormState = {
   institutionName: "",
@@ -96,11 +120,12 @@ const initialForm: FormState = {
   gradingSystem: "",
   currency: "INR (₹)",
   workingDays: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+  saturdayWeeks: [1, 2, 3, 4, 5],
   startTime: "08:00",
   endTime: "15:00",
   planType: "",
-  startDate: "2026-10-24",
-  endDate: "2027-09-30",
+  startDate: "",
+  endDate: "",
   expectedStudents: "",
   expectedTeachers: "",
 };
@@ -178,6 +203,7 @@ function toInput(form: FormState, modules: string[], draft: boolean): Institutio
     gradingSystem: (Object.keys(gradingLabels) as GradingSystemType[]).find((k) => gradingLabels[k] === form.gradingSystem) ?? null,
     currency: form.currency,
     workingDays: form.workingDays.map((d) => d.toUpperCase() as Weekday),
+    saturdayWeeks: form.workingDays.includes("Saturday") ? [...form.saturdayWeeks].sort() : undefined,
     startTime: form.startTime || null,
     endTime: form.endTime || null,
     planType: form.planType ? (form.planType.toUpperCase() as PlanType) : null,
@@ -221,6 +247,7 @@ function fromDetail(d: InstitutionDetail): { form: FormState; modules: string[] 
       gradingSystem: d.gradingSystem ? gradingLabels[d.gradingSystem] : "",
       currency: d.currency ?? initialForm.currency,
       workingDays: weekdays.filter((day) => d.workingDays.includes(day.toUpperCase() as Weekday)),
+      saturdayWeeks: d.saturdayWeeks && d.saturdayWeeks.length ? d.saturdayWeeks : [1, 2, 3, 4, 5],
       startTime: hhmm(d.startTime, "08:00"),
       endTime: hhmm(d.endTime, "15:00"),
       planType: toLabel(d.planType),
@@ -234,9 +261,8 @@ function fromDetail(d: InstitutionDetail): { form: FormState; modules: string[] 
 }
 
 const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-const states = ["Andhra Pradesh", "Karnataka", "Kerala", "Maharashtra", "Tamil Nadu", "Telangana", "Delhi", "Gujarat", "Rajasthan", "West Bengal"];
-const cities = ["Bengaluru", "Chennai", "Coimbatore", "Hyderabad", "Kochi", "Mumbai", "Mysuru", "Salem", "Trichy", "Other"];
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ordinals = ["1st", "2nd", "3rd", "4th", "5th"];
 const monthShort = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const phoneCodes = ["+91", "+1", "+44", "+65"];
 const currentYear = new Date().getFullYear();
@@ -263,6 +289,27 @@ function Field({ label, required, optional, children, className = "" }: { label:
         {required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
       {children}
+    </div>
+  );
+}
+
+/** A date field that reads "-- Select --" until a date is chosen; the native calendar opens on click. */
+function DateSelect({ value, onChange, min, label }: { value: string; onChange: (v: string) => void; min?: string; label: string }) {
+  return (
+    <div className="relative">
+      <div className={`${controlClass} flex items-center justify-between ${value ? "" : "text-[#8b9abd]"}`}>
+        <span className="truncate">{value ? formatDate(value) : "-- Select --"}</span>
+        <CalendarDays size={14} className="shrink-0 text-[#6378ab]" />
+      </div>
+      <input
+        type="date"
+        aria-label={label}
+        value={value}
+        min={min}
+        onChange={(e) => onChange(e.target.value)}
+        onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* picker already open */ } }}
+        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+      />
     </div>
   );
 }
@@ -358,6 +405,8 @@ export default function AddInstitution() {
   const [bannerPreview, setBannerPreview] = useState("");
   const [notice, setNotice] = useState("");
   const [formError, setFormError] = useState("");
+  const [cityOther, setCityOther] = useState(false);
+  const [duration, setDuration] = useState(institutionId === null ? "" : "custom");
 
   // Institution types come from Institution Types in the sidebar, so new ones show up here automatically.
   useEffect(() => {
@@ -401,9 +450,68 @@ export default function AddInstitution() {
     setFormError("");
   }
 
+  const isIndia = form.country === "India";
+  const stateOptions = form.state && !INDIA_STATES.includes(form.state) ? [...INDIA_STATES, form.state] : INDIA_STATES;
+  const cityOptions = INDIA_LOCATIONS[form.state] ?? [];
+  const cityTyped = cityOther || (Boolean(form.city) && !cityOptions.includes(form.city));
+
+  function pickDuration(key: string) {
+    setDuration(key);
+    if (!key || key === "custom") return;
+    // No start date yet: begin today, so the end date can be worked out.
+    const start = form.startDate || todayIso;
+    setForm((current) => ({ ...current, startDate: start, endDate: endFor(start, key) }));
+    setNotice("");
+    setFormError("");
+  }
+
+  function pickStart(value: string) {
+    setForm((current) => ({ ...current, startDate: value, endDate: duration && duration !== "custom" && value ? endFor(value, duration) : current.endDate }));
+    setNotice("");
+    setFormError("");
+  }
+
+  function pickPlan(plan: string) {
+    // A new institution gets a sensible default length for the plan: trials run 30 days, paid plans a year.
+    if (!editing && plan) {
+      const key = plan === "Trial" ? "30d" : "1y";
+      setDuration(key);
+      setForm((current) => ({ ...current, planType: plan, endDate: endFor(current.startDate, key) || current.endDate }));
+      setNotice("");
+      setFormError("");
+      return;
+    }
+    update("planType", plan);
+  }
+
+  function changeCountry(country: string) {
+    setForm((current) => ({ ...current, country, state: "", city: "" }));
+    setCityOther(false);
+    setNotice("");
+    setFormError("");
+  }
+
+  function changeState(state: string) {
+    setForm((current) => ({ ...current, state, city: "" }));
+    setCityOther(false);
+    setNotice("");
+    setFormError("");
+  }
+
+  function pickCity(value: string) {
+    if (value === "__other") { setCityOther(true); update("city", ""); return; }
+    setCityOther(false);
+    update("city", value);
+  }
+
   function toggleList(key: "workingDays", value: string) {
     const current = form[key];
     update(key, current.includes(value) ? current.filter((item) => item !== value) : [...current, value]);
+  }
+
+  function toggleSaturday(week: number) {
+    const current = form.saturdayWeeks;
+    update("saturdayWeeks", current.includes(week) ? current.filter((w) => w !== week) : [...current, week].sort());
   }
 
   function toggleModule(module: string) {
@@ -462,6 +570,7 @@ export default function AddInstitution() {
     if (!form.expectedStudents || Number(form.expectedStudents) < 1) missing.push("Expected Number of Students");
     if (!form.expectedTeachers || Number(form.expectedTeachers) < 1) missing.push("Expected Number of Teachers");
     if (!form.workingDays.length) missing.push("at least one Working Day");
+    if (form.workingDays.includes("Saturday") && !form.saturdayWeeks.length) missing.push("at least one working Saturday (1st to 5th)");
     if (missing.length) {
       setFormError(`Please complete the required fields: ${missing.join(", ")}.`);
       setNotice("");
@@ -739,10 +848,28 @@ export default function AddInstitution() {
                     </CounterBox>
                   </Field>
                   <div className="grid grid-cols-[1.2fr_1fr_1fr] gap-2.5">
-                    <Field label="Country" required><select className={controlClass} value={form.country} onChange={(e) => update("country", e.target.value)}><option>India</option><option>United States</option><option>United Kingdom</option><option>Singapore</option><option>Other</option></select></Field>
-                    <Field label="State" required><select className={controlClass} value={form.state} onChange={(e) => update("state", e.target.value)}><option value="">Select State</option>{states.map((state) => <option key={state}>{state}</option>)}</select></Field>
-                    <Field label="City" required><select className={controlClass} value={form.city} onChange={(e) => update("city", e.target.value)}><option value="">Select City</option>{cities.map((city) => <option key={city}>{city}</option>)}</select></Field>
+                    <Field label="Country" required><select className={controlClass} value={form.country} onChange={(e) => changeCountry(e.target.value)}><option>India</option><option>United States</option><option>United Kingdom</option><option>Singapore</option><option>Other</option></select></Field>
+                    {isIndia ? (
+                      <>
+                        <Field label="State" required><select className={controlClass} value={form.state} onChange={(e) => changeState(e.target.value)}><option value="">Select State</option>{stateOptions.map((state) => <option key={state}>{state}</option>)}</select></Field>
+                        <Field label="City" required>
+                          <select className={controlClass} value={cityTyped ? "__other" : form.city} disabled={!form.state} onChange={(e) => pickCity(e.target.value)}>
+                            <option value="">{form.state ? "Select City" : "Select State first"}</option>
+                            {cityOptions.map((city) => <option key={city}>{city}</option>)}
+                            {form.state && <option value="__other">Other (type city)</option>}
+                          </select>
+                        </Field>
+                      </>
+                    ) : (
+                      <>
+                        <Field label="State / Region" required><input className={controlClass} value={form.state} onChange={(e) => update("state", e.target.value)} placeholder="State or region" /></Field>
+                        <Field label="City" required><input className={controlClass} value={form.city} onChange={(e) => update("city", e.target.value)} placeholder="City" /></Field>
+                      </>
+                    )}
                   </div>
+                  {isIndia && form.state && cityTyped && (
+                    <Field label="City Name" required><input className={controlClass} value={form.city} maxLength={80} onChange={(e) => update("city", e.target.value)} placeholder="Type the city, town or village" autoFocus /></Field>
+                  )}
                   <div className="grid grid-cols-[1.2fr_2fr] gap-2.5">
                     <div />
                     <div className="flex items-center gap-2">
@@ -777,6 +904,26 @@ export default function AddInstitution() {
                       ))}
                     </div>
                   </Field>
+                  {form.workingDays.includes("Saturday") && (
+                    <Field label="Working Saturdays">
+                      <div className="rounded-md border border-[#d3dff0] bg-[#fbfdff] p-2">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                          {ordinals.map((label, i) => (
+                            <label key={label} className="flex items-center gap-1 text-[9px] text-[#344477]">
+                              <input type="checkbox" checked={form.saturdayWeeks.includes(i + 1)} onChange={() => toggleSaturday(i + 1)} className="h-3.5 w-3.5 shrink-0 accent-blue-600" />{label}
+                            </label>
+                          ))}
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[9px]">
+                          <span className="text-slate-500">Quick pick:</span>
+                          <button type="button" onClick={() => update("saturdayWeeks", [1, 2, 3, 4, 5])} className="font-semibold text-blue-600 hover:underline">All</button>
+                          <button type="button" onClick={() => update("saturdayWeeks", [1, 3, 5])} className="font-semibold text-blue-600 hover:underline">1st, 3rd &amp; 5th</button>
+                          <button type="button" onClick={() => update("saturdayWeeks", [2, 4])} className="font-semibold text-blue-600 hover:underline">2nd &amp; 4th</button>
+                        </div>
+                        <p className="mt-1 text-[9px] leading-4 text-slate-500">Unticked Saturdays are holidays: no attendance, classes or exam papers.</p>
+                      </div>
+                    </Field>
+                  )}
                   <div>
                     <div className="mb-1 grid grid-cols-2 gap-2.5">
                       <span className="text-[10px] font-bold leading-[12px] text-[#17245e]">Default School Hours</span>
@@ -832,12 +979,19 @@ export default function AddInstitution() {
                 />
                 <div className="space-y-2.5 px-4 pb-4">
                   <div>
-                    <Field label="Plan Type" required><select className={controlClass} value={form.planType} onChange={(e) => update("planType", e.target.value)}><option value="">Select Plan</option><option>Trial</option><option>Basic</option><option>Standard</option><option>Premium</option><option>Enterprise</option></select></Field>
+                    <Field label="Plan Type" required><select className={controlClass} value={form.planType} onChange={(e) => pickPlan(e.target.value)}><option value="">Select Plan</option><option>Trial</option><option>Basic</option><option>Standard</option><option>Premium</option><option>Enterprise</option></select></Field>
                     <div className="mt-1.5 flex justify-end"><button type="button" onClick={() => setNotice("Plan details can be connected to your subscription catalogue when the backend API is available.")} className="text-[10px] font-semibold text-blue-600 hover:text-blue-800">View Plan Details</button></div>
                   </div>
                   <div className="grid grid-cols-2 gap-x-2.5 gap-y-2.5">
-                    <Field label="Start Date" required><input type="date" className={controlClass} value={form.startDate} onChange={(e) => update("startDate", e.target.value)} /></Field>
-                    <Field label="End Date" required><input type="date" className={controlClass} value={form.endDate} min={form.startDate} onChange={(e) => update("endDate", e.target.value)} /></Field>
+                    <Field label="Start Date" required><DateSelect label="Start date" value={form.startDate} onChange={pickStart} /></Field>
+                    <Field label="End Date" required><DateSelect label="End date" value={form.endDate} min={form.startDate} onChange={(v) => { setDuration("custom"); update("endDate", v); }} /></Field>
+                    <Field label="Duration" className="col-span-2">
+                      <select className={controlClass} value={duration} onChange={(e) => pickDuration(e.target.value)}>
+                        <option value="">-- Select --</option>
+                        {DURATIONS.map((d) => <option key={d.key} value={d.key}>{d.label}</option>)}
+                      </select>
+                      <p className="mt-1 text-[9px] leading-4 text-slate-400">Choosing a duration fills the End Date from the Start Date. You can also pick the End Date yourself.</p>
+                    </Field>
                     <Field label="Expected Number of Students" required><input type="number" min="1" className={controlClass} value={form.expectedStudents} onChange={(e) => update("expectedStudents", e.target.value)} placeholder="Enter number" /></Field>
                     <Field label="Expected Number of Teachers" required><input type="number" min="1" className={controlClass} value={form.expectedTeachers} onChange={(e) => update("expectedTeachers", e.target.value)} placeholder="Enter number" /></Field>
                   </div>
