@@ -211,6 +211,7 @@ export default function SuperAdminDashboard() {
   const studentTotal = items.reduce((n, i) => n + i.studentCount, 0);
   const teacherTotal = items.reduce((n, i) => n + i.teacherCount, 0);
   const editInstitution = (id: number) => navigate(`/institutions/${id}/edit`);
+  const viewInstitution = (id: number) => navigate(`/institutions/${id}`);
 
   const count = (pred: (i: Institution) => boolean) => items.filter(pred).length;
   const institutionTypes = [
@@ -307,13 +308,13 @@ export default function SuperAdminDashboard() {
                   {["Institution Name", "Type", "Location", "Students", "Status", "Action"].map((head) => <th key={head} className="border border-blue-100 px-2 py-2 font-bold">{head}</th>)}
                 </tr></thead>
                 <tbody>
-                  {loading ? emptyRow(6, "Loading institutions…") : rows.length === 0 ? emptyRow(6, "No institutions yet. Click “Add Institution” to create one.") : rows.map((item) => <tr key={item.id} className="hover:bg-blue-50/50">
+                  {loading ? emptyRow(6, "Loading institutions…") : rows.length === 0 ? emptyRow(6, "No institutions yet. Click “Add Institution” to create one.") : rows.map((item) => <tr key={item.id} onClick={() => viewInstitution(item.id)} title="View institution details" className="cursor-pointer hover:bg-blue-50/50">
                     <td className="max-w-[220px] truncate border border-blue-50 px-2 py-[7px] text-[#33477c]">{item.name}</td>
                     <td className="border border-blue-50 px-2 py-[7px] text-[#455a8c]">{typeLabel(item.institutionType)}</td>
                     <td className="border border-blue-50 px-2 py-[7px] text-[#455a8c]">{place(item)}</td>
                     <td className="border border-blue-50 px-2 py-[7px] text-[#273a77]">{fmt(item.studentCount)}</td>
                     <td className="border border-blue-50 px-2 py-[7px]"><StatusPill status={statusLabel[item.status]} /></td>
-                    <td className="border border-blue-50 px-2 py-[7px]"><button onClick={() => editInstitution(item.id)} className="rounded bg-blue-50 px-2 py-1 text-[9px] font-semibold text-blue-600 hover:bg-blue-100">Edit</button></td>
+                    <td className="border border-blue-50 px-2 py-[7px]"><button onClick={(e) => { e.stopPropagation(); editInstitution(item.id); }} className="rounded bg-blue-50 px-2 py-1 text-[9px] font-semibold text-blue-600 hover:bg-blue-100">Edit</button></td>
                   </tr>)}
                 </tbody>
               </table>
@@ -440,12 +441,12 @@ export default function SuperAdminDashboard() {
                 <thead><tr className="bg-[#f5f9ff] text-[#15245e]">
                   {["Institution Name", "Type", "Sign Up Date", "Status", "Action"].map((header) => <th key={header} className="border border-blue-100 px-2 py-2 font-bold">{header}</th>)}
                 </tr></thead>
-                <tbody>{loading ? emptyRow(5, "Loading…") : recent.length === 0 ? emptyRow(5, "Nothing here yet.") : recent.map((item) => <tr key={item.id} className="hover:bg-blue-50/50">
+                <tbody>{loading ? emptyRow(5, "Loading…") : recent.length === 0 ? emptyRow(5, "Nothing here yet.") : recent.map((item) => <tr key={item.id} onClick={() => viewInstitution(item.id)} title="View institution details" className="cursor-pointer hover:bg-blue-50/50">
                   <td className="max-w-[155px] truncate border border-blue-50 px-2 py-[7px] text-[#364a7f]">{item.name}</td>
                   <td className="border border-blue-50 px-2 py-[7px] text-[#52638f]">{typeLabel(item.institutionType)}</td>
                   <td className="whitespace-nowrap border border-blue-50 px-2 py-[7px] text-[#52638f]">{shortDate(item.createdAt)}</td>
                   <td className="border border-blue-50 px-2 py-[7px]"><StatusPill status={statusLabel[item.status]} /></td>
-                  <td className="border border-blue-50 px-2 py-[7px]"><button onClick={() => editInstitution(item.id)} className="rounded bg-blue-50 px-2 py-1 text-[9px] font-semibold text-blue-600 hover:bg-blue-100">Edit</button></td>
+                  <td className="border border-blue-50 px-2 py-[7px]"><button onClick={(e) => { e.stopPropagation(); editInstitution(item.id); }} className="rounded bg-blue-50 px-2 py-1 text-[9px] font-semibold text-blue-600 hover:bg-blue-100">Edit</button></td>
                 </tr>)}</tbody>
               </table>
             </div>

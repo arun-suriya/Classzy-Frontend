@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Bell, BookOpen, CalendarDays, ChevronDown, ClipboardCheck, Clock3, GraduationCap, House, IdCard, LogOut, Megaphone, Menu, MessageSquare, Search, Settings, TrendingUp, User, Users, UsersRound, BookOpenCheck, X } from "lucide-react";
@@ -31,9 +31,12 @@ export default function TeacherLayout({ children, schoolName, role }: { children
   const user = session.user();
   const instId = session.institutionId();
   const [logoFailed, setLogoFailed] = useState(false);
+  const [alerts, setAlerts] = useState(0);
+  // The bell: new announcements and parent meetings. Refreshed on every page change, so reading one clears it.
+  useEffect(() => { api.teacher.alerts().then((x) => setAlerts(x.total)).catch(() => undefined); }, [pathname]);
   const display = user?.fullName ?? "Teacher";
   const initials = display.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "T";
-  const signOut = () => { api.auth.logout(); nav("/", { replace: true }); };
+  const signOut = () => { api.auth.logout(); nav("/login", { replace: true }); };
   const go = (p: string) => { setOpen(false); if (p !== pathname) nav(p); };
 
   const sidebar = (
@@ -62,7 +65,7 @@ export default function TeacherLayout({ children, schoolName, role }: { children
           <input readOnly title="Search isn't connected yet" placeholder="Search students, classes, assignments, resources..." className="h-10 w-full cursor-default rounded-lg border border-blue-100 bg-white pl-10 pr-4 text-[12px] outline-none placeholder:text-[#6378b3]" />
         </label>
         <div className="relative ml-auto flex items-center gap-2 sm:gap-3">
-          <button type="button" onClick={() => nav("/teacher/announcements")} className="rounded-lg p-2 hover:bg-blue-50" aria-label="Announcements"><Bell size={20} /></button>
+          <button type="button" onClick={() => nav("/teacher/announcements")} className="relative rounded-lg p-2 hover:bg-blue-50" aria-label={alerts > 0 ? `Announcements, ${alerts} new` : "Announcements"} title={alerts > 0 ? `${alerts} new` : "Announcements"}><Bell size={20} />{alerts > 0 && <span className="absolute -right-0.5 -top-0.5 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white">{alerts > 9 ? "9+" : alerts}</span>}</button>
           <button type="button" onClick={() => setMenu(!menu)} className="flex items-center gap-2 rounded-xl px-1.5 py-1 hover:bg-blue-50">
             <span className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-violet-700 to-blue-600 text-[12px] font-bold text-white">{initials}</span>
             <span className="hidden text-left leading-tight sm:block"><span className="block text-[12px] font-bold text-[#101b59]">{display}</span><span className="block text-[10px] text-slate-500">{role ?? "Teacher"}</span></span>

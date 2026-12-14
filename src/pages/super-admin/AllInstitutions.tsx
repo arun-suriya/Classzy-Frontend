@@ -197,7 +197,7 @@ export default function AllInstitutions({ archivedView = false }: { archivedView
                   const busy = busyId === item.id;
                   const asking = confirm?.id === item.id ? confirm.action : null;
                   return (
-                    <tr key={item.id} className="hover:bg-blue-50/50">
+                    <tr key={item.id} onClick={() => navigate(`/institutions/${item.id}`)} title="View institution details" className="cursor-pointer hover:bg-blue-50/50">
                       <td className="border border-blue-50 px-2 py-2">
                         <div className="flex min-w-[200px] items-center gap-2.5">
                           <Avatar item={item} />
@@ -215,7 +215,7 @@ export default function AllInstitutions({ archivedView = false }: { archivedView
                       <td className="border border-blue-50 px-2 py-2 text-[#273a77]">{fmt(item.studentCount)}</td>
                       <td className="border border-blue-50 px-2 py-2 text-[#273a77]">{fmt(item.teacherCount)}</td>
                       <td className="border border-blue-50 px-2 py-2"><StatusPill status={item.status} /></td>
-                      <td className="border border-blue-50 px-2 py-2">
+                      <td className="cursor-default border border-blue-50 px-2 py-2" onClick={(e) => e.stopPropagation()}>
                         {busy ? <Loader2 size={14} className="animate-spin text-blue-600" /> : asking ? (
                           <span className="inline-flex flex-wrap items-center gap-1.5 text-[9px] text-rose-700">
                             {asking === "archive" ? "Archive this institution?" : "Delete forever?"}

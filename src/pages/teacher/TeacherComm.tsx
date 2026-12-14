@@ -155,7 +155,7 @@ function Announcements({ c }: { c: TCtx }) {
   );
 }
 
-function ThreadModal({ c, studentId, onClose, onChanged }: { c: TCtx; studentId: number; onClose: () => void; onChanged: () => void }) {
+export function ThreadModal({ c, studentId, onClose, onChanged }: { c: TCtx; studentId: number; onClose: () => void; onChanged: () => void }) {
   const [t, setT] = useState<TcThread | null>(null);
   const [mode, setMode] = useState<"OUT" | "IN">("OUT");
   const [subject, setSubject] = useState("");
@@ -228,4 +228,5 @@ export default function TeacherComm({ first }: { first?: Tab }) {
   return <TeacherPage title={first === "Announcements" ? "Announcements" : "Communication"} icon={<MessageSquare size={22} />}>{(c) => <Body c={c} first={first} />}</TeacherPage>;
 }
 
-export function TeacherAnnouncements() { return <TeacherComm first="Announcements" />; }
+// The Announcements sidebar page (wireframe 3.5) lives in its own file; App.tsx keeps importing the name from here.
+export { default as TeacherAnnouncements } from "./TeacherAnnouncements";

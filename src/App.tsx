@@ -70,6 +70,34 @@ import { TeacherMeetings, TeacherResources, TeacherSettings } from "./pages/teac
 import StaffDesk from "./pages/school/StaffDesk";
 import TransportDesk from "./pages/school/TransportDesk";
 import SchoolSection from "./pages/school/SchoolSection";
+import StudentPortalReview from "./pages/school/StudentPortalReview";
+import InstitutionDetails from "./pages/super-admin/InstitutionDetails";
+import StudentHome from "./pages/student/StudentHome";
+import StudentProfile from "./pages/student/StudentProfile";
+import StudentAcademics from "./pages/student/StudentAcademics";
+import StudentTimetable from "./pages/student/StudentTimetable";
+import StudentTtSubjects from "./pages/student/StudentTtSubjects";
+import StudentTtSubject from "./pages/student/StudentTtSubject";
+import StudentTtFull from "./pages/student/StudentTtFull";
+import StudentTtHomework from "./pages/student/StudentTtHomework";
+import StudentTtExams from "./pages/student/StudentTtExams";
+import StudentTtExam from "./pages/student/StudentTtExam";
+import StudentCalendar from "./pages/student/StudentCalendar";
+import StudentAssignmentDetail from "./pages/student/StudentAssignmentDetail";
+import StudentAttendance from "./pages/student/StudentAttendance";
+import StudentAssignments from "./pages/student/StudentAssignments";
+import StudentReportCard from "./pages/student/StudentReportCard";
+import StudentResults from "./pages/student/StudentResults";
+import StudentLeave from "./pages/student/StudentLeave";
+import StudentLeaveDetail from "./pages/student/StudentLeaveDetail";
+import StudentLeaveBalance from "./pages/student/StudentLeaveBalance";
+import StudentLeaveAdmin from "./pages/school/StudentLeaveAdmin";
+import StudentAnnouncements from "./pages/student/StudentAnnouncements";
+import StudentMessages from "./pages/student/StudentMessages";
+import { StudentDocuments, StudentClubs, StudentHelp } from "./pages/student/StudentSoon";
+import StudentFees from "./pages/student/StudentFees";
+import StudentFeeReceipt from "./pages/student/StudentFeeReceipt";
+import StudentFeesAdmin from "./pages/school/StudentFeesAdmin";
 
 // Keep your existing imports for Dashboard and Schools.
 
@@ -131,6 +159,7 @@ function App() {
           <Route path="/support" element={<SupportTickets />} />
           <Route path="/system" element={<SystemManagement />} />
           <Route path="/settings" element={<PlatformSettings />} />
+          <Route path="/institutions/:id" element={<InstitutionDetails />} />
 
           <Route path="/institutions/approvals" element={<ComingSoon title="Approval Requests" />} />
           <Route path="/content" element={<ComingSoon title="Content Library" />} />
@@ -149,6 +178,9 @@ function App() {
           <Route path="/school/students/new" element={<StudentForm />} />
           <Route path="/school/students/:id" element={<StudentView />} />
           <Route path="/school/students/:id/edit" element={<StudentForm />} />
+          <Route path="/school/students/:id/portal" element={<StudentPortalReview />} />
+          <Route path="/school/student-fees" element={<StudentFeesAdmin />} />
+          <Route path="/school/student-leave" element={<StudentLeaveAdmin />} />
           <Route path="/school/academics" element={<Academics />} />
           <Route path="/school/fees" element={<Fees />} />
           <Route path="/school/communication" element={<Communication />} />
@@ -180,6 +212,36 @@ function App() {
           <Route path="/teacher/resources" element={<TeacherResources />} />
           <Route path="/teacher/meetings" element={<TeacherMeetings />} />
           <Route path="/teacher/settings" element={<TeacherSettings />} />
+        </Route>
+
+        {/* Student / Parent portal: one portal, a parent can switch between their children. */}
+        <Route element={<ProtectedRoute roles={["STUDENT", "PARENT"]} />}>
+          <Route path="/student" element={<StudentHome />} />
+          <Route path="/student/profile" element={<StudentProfile />} />
+          <Route path="/student/academics" element={<StudentAcademics />} />
+          <Route path="/student/timetable" element={<StudentTimetable />} />
+          <Route path="/student/timetable/subjects" element={<StudentTtSubjects />} />
+          <Route path="/student/timetable/subjects/:id" element={<StudentTtSubject />} />
+          <Route path="/student/timetable/full" element={<StudentTtFull />} />
+          <Route path="/student/timetable/homework" element={<StudentTtHomework />} />
+          <Route path="/student/timetable/exams" element={<StudentTtExams />} />
+          <Route path="/student/timetable/exams/:examId/:subjectId" element={<StudentTtExam />} />
+          <Route path="/student/calendar" element={<StudentCalendar />} />
+          <Route path="/student/attendance" element={<StudentAttendance />} />
+          <Route path="/student/assignments" element={<StudentAssignments />} />
+          <Route path="/student/assignments/:kind/:id" element={<StudentAssignmentDetail />} />
+          <Route path="/student/results" element={<StudentResults />} />
+          <Route path="/student/results/card/:term" element={<StudentReportCard />} />
+          <Route path="/student/fees" element={<StudentFees />} />
+          <Route path="/student/fees/receipt/:id" element={<StudentFeeReceipt />} />
+          <Route path="/student/leave" element={<StudentLeave />} />
+          <Route path="/student/leave/balance" element={<StudentLeaveBalance />} />
+          <Route path="/student/leave/:id" element={<StudentLeaveDetail />} />
+          <Route path="/student/clubs" element={<StudentClubs />} />
+          <Route path="/student/announcements" element={<StudentAnnouncements />} />
+          <Route path="/student/documents" element={<StudentDocuments />} />
+          <Route path="/student/messages" element={<StudentMessages />} />
+          <Route path="/student/help" element={<StudentHelp />} />
         </Route>
 
       </Routes>

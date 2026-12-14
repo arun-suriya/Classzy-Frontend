@@ -46,7 +46,7 @@ export const card = "rounded-xl border border-[#d8e9fb] bg-white p-5";
 /** The tab bar used on teacher pages: separate cards, the active one tinted blue with an underline. */
 export function TabBar<T extends string>({ tabs, active, onPick }: { tabs: readonly T[]; active: T; onPick: (t: T) => void }) {
   return (
-    <div className={`grid gap-3 ${tabs.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2 xl:grid-cols-4"}`}>
+    <div className={`grid gap-3 ${tabs.length === 3 ? "sm:grid-cols-3" : tabs.length === 5 ? "sm:grid-cols-3 xl:grid-cols-5" : "sm:grid-cols-2 xl:grid-cols-4"}`}>
       {tabs.map((t) => <button key={t} type="button" onClick={() => onPick(t)} className={`rounded-lg border px-3 py-2.5 text-[13px] font-semibold transition ${active === t ? "border-blue-400 bg-blue-50 text-blue-700 shadow-[0_2px_0_0_#60a5fa]" : "border-[#d8e9fb] bg-white text-[#17245e] hover:bg-blue-50/50"}`}>{t}</button>)}
     </div>
   );

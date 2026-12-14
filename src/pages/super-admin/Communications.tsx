@@ -165,7 +165,7 @@ export default function Communications() {
           <Stat label="Average Open Rate" value="—" sub="Not tracked yet" subCls="text-slate-500" icon={<Eye size={22} />} box="bg-violet-50 text-violet-600" />
         </div>
 
-        <div className={`grid gap-4 ${panel ? "xl:grid-cols-[minmax(0,1.6fr)_minmax(360px,0.9fr)]" : ""}`}>
+        <div className={`grid gap-4 ${panel ? "min-[1700px]:grid-cols-[minmax(0,1fr)_380px]" : ""}`}>
           <Panel>
             <div className="flex flex-wrap border-b border-[#e3eefc] bg-[#f5f9ff] px-2">
               {tabs.map(([k, l]) => (
@@ -186,7 +186,7 @@ export default function Communications() {
               <button type="button" onClick={resetFilters} className="pb-2 text-[11px] font-semibold text-blue-600 hover:underline">Reset</button>
             </div>
             {picked.length > 0 && <div className="flex items-center gap-3 px-4 pb-2 text-[11px] text-[#17245e]">{picked.length} selected <button type="button" onClick={() => void delPicked()} className="font-semibold text-rose-600 hover:underline">Delete selected</button></div>}
-            <DataTable heads={["", "#", "Title", "Type", "Audience", "Scheduled Date", "Status", "Sent / Delivered", "Open Rate", "Action"]} min={980}>
+            <DataTable heads={["", "#", "Title", "Type", "Audience", "Scheduled Date", "Status", "Sent / Delivered", "Open Rate", "Action"]} min={940}>
               {loading ? <EmptyRow cols={10} text="Loading…" /> : rows.length === 0 ? <EmptyRow cols={10} text="No communications found." /> : rows.map((r, i) => (
                 <tr key={r.id} className="border-t border-[#eef4fd] hover:bg-[#f5f9ff]">
                   <td className={tdClass}><input type="checkbox" aria-label="Select" checked={picked.includes(r.id)} onChange={() => setPicked((p) => (p.includes(r.id) ? p.filter((x) => x !== r.id) : [...p, r.id]))} className="accent-blue-600" /></td>

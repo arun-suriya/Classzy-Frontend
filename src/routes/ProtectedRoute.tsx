@@ -3,7 +3,7 @@ import { session } from "../services/api";
 import type { Role } from "../services/api";
 
 /** Where each kind of user lands after signing in. */
-export const homeFor = (role: Role | undefined): string => (role === "INSTITUTION_ADMIN" ? "/school" : role === "TEACHER" ? "/teacher" : "/dashboard");
+export const homeFor = (role: Role | undefined): string => (role === "INSTITUTION_ADMIN" ? "/school" : role === "TEACHER" ? "/teacher" : role === "STUDENT" || role === "PARENT" ? "/student" : "/dashboard");
 
 /**
  * Wrap every page that needs a signed-in user. Visitors without a token are sent to /login,

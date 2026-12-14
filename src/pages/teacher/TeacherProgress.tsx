@@ -22,7 +22,7 @@ function TermSelect({ terms, value, onChange }: { terms: TcTerm[]; value: number
   return <select value={value ?? ""} onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)} className={controlClass}><option value="">All terms</option>{terms.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select>;
 }
 
-function Detail({ c, id, termId, onClose }: { c: TCtx; id: number; termId: number | null; onClose: () => void }) {
+export function Detail({ c, id, termId, onClose }: { c: TCtx; id: number; termId: number | null; onClose: () => void }) {
   const [d, setD] = useState<TcStudentDetail | null>(null);
   useEffect(() => { api.teacher.studentProgress(id, termId).then(setD).catch((e) => c.onError(errText(e))); }, [id, termId]); // eslint-disable-line react-hooks/exhaustive-deps
   const stat = (label: string, v: string, tone = "") => <div className="rounded-lg border border-[#d8e9fb] bg-[#f8fbff] px-4 py-3"><div className={`text-[20px] font-extrabold text-[#101b69] ${tone}`}>{v}</div><div className="text-[11px] text-slate-500">{label}</div></div>;

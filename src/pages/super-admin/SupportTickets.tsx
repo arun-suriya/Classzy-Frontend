@@ -191,7 +191,7 @@ export default function SupportTickets() {
           <Stat label="Resolved" metric={summary?.resolved} icon={<CheckCircle2 size={22} />} box="bg-emerald-50 text-emerald-600" />
         </div>
 
-        <div className={`grid gap-4 ${tab === "KB" ? "" : "xl:grid-cols-[minmax(0,1.7fr)_minmax(340px,0.9fr)]"}`}>
+        <div className={`grid gap-4 ${tab === "KB" ? "" : "min-[1700px]:grid-cols-[minmax(0,1fr)_360px]"}`}>
           <Panel>
             <div className="flex flex-wrap border-b border-[#e3eefc] bg-[#f5f9ff] px-2">
               {tabs.map(([k, l]) => <button key={k} type="button" onClick={() => changeTab(k)} className={`px-4 py-3 text-[11px] font-semibold ${tab === k ? "border-b-2 border-blue-600 text-blue-600" : "text-[#17245e] hover:text-blue-600"}`}>{l}</button>)}
@@ -229,13 +229,13 @@ export default function SupportTickets() {
                 <button type="button" onClick={resetFilters} className="pb-2 text-[11px] font-semibold text-blue-600 hover:underline">Reset</button>
               </div>
               {picked.length > 0 && <div className="flex items-center gap-3 px-4 pb-2 text-[11px] text-[#17245e]">{picked.length} selected <button type="button" onClick={() => void delPicked()} className="font-semibold text-rose-600 hover:underline">Delete selected</button></div>}
-              <DataTable heads={["", "#", "Ticket ID", "Subject", "Category", "Institution", "Priority", "Status", "Created On", "Assigned To", "Actions"]} min={1020}>
+              <DataTable heads={["", "#", "Ticket ID", "Subject", "Category", "Institution", "Priority", "Status", "Created On", "Assigned To", "Actions"]} min={960}>
                 {rows.length === 0 ? <EmptyRow cols={11} text="No tickets found." /> : rows.map((r, i) => (
                   <tr key={r.id} onClick={() => void open(r.id)} className={`cursor-pointer border-t border-[#eef4fd] hover:bg-[#f5f9ff] ${sel === r.id ? "bg-[#eef6ff]" : ""}`}>
                     <td className={tdClass} onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label="Select" checked={picked.includes(r.id)} onChange={() => setPicked((p) => (p.includes(r.id) ? p.filter((x) => x !== r.id) : [...p, r.id]))} className="accent-blue-600" /></td>
                     <td className={tdClass}>{(page - 1) * PAGE + i + 1}</td>
                     <td className={`${tdClass} font-medium text-blue-600`}>{r.ticketNo}</td>
-                    <td className={`${tdClass} max-w-[170px] text-[#17245e]`}>{r.subject}{r.escalated && <span className="ml-1 rounded bg-rose-50 px-1 text-[8px] font-bold text-rose-600">ESC</span>}</td>
+                    <td className={`${tdClass} max-w-[150px] text-[#17245e]`}>{r.subject}{r.escalated && <span className="ml-1 rounded bg-rose-50 px-1 text-[8px] font-bold text-rose-600">ESC</span>}</td>
                     <td className={tdClass}>{r.category}</td>
                     <td className={`${tdClass} max-w-[130px]`}>{r.institution ?? "—"}</td>
                     <td className={tdClass}><span className={`rounded px-3 py-1 text-[9px] font-semibold ${prioPill[r.priority]}`}>{prioLabel[r.priority]}</span></td>

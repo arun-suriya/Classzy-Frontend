@@ -17,7 +17,7 @@ const INSTITUTION_KEY = "classzy.institutionId";
 
 /* ------------------------------------------------------------------ types (mirror the Java DTOs) */
 
-export type Role = "SUPER_ADMIN" | "INSTITUTION_ADMIN" | "TEACHER";
+export type Role = "SUPER_ADMIN" | "INSTITUTION_ADMIN" | "TEACHER" | "STUDENT" | "PARENT";
 export type ProgressionStatus = "ELIGIBLE" | "REVIEW" | "RETAIN";
 export type CriteriaType = "PERCENTAGE" | "GRADE_POINT" | "PASS_ALL";
 export type SubjectScope = "ALL_SUBJECTS" | "CORE_SUBJECTS" | "ANY_SUBJECT";
@@ -749,6 +749,15 @@ export interface TcRoster { info: TcClass; students: TcRosterRow[] }
 export interface TcSlot { id: number; name: string; start: string; end: string; type: string }
 export interface TcCell { dow: number; slotId: number; sectionId: number; sectionLabel: string; subject: string; room: string | null }
 export interface TcFile { id: number; name: string; size: number }
+export interface TaOpt { code: string; label: string }
+export interface TaOptions { categories: TaOpt[]; targets: TaOpt[]; sections: TcSecOpt[]; unread: number }
+export type TaStatus = "DRAFT" | "SCHEDULED" | "PUBLISHED";
+export interface TaRow { id: number; title: string; category: string; target: string; audienceLabel: string; sectionId: number | null; publishDate: string; status: TaStatus; by: string; mine: boolean; unread: boolean; fileId: number | null; fileName: string | null; updatedOn: string }
+export interface TaDetail { row: TaRow; body: string }
+export interface TaBody { title: string; category: string; target: string; sectionId: number | null; body: string; fileId: number | null; publishDate: string; action: "DRAFT" | "SCHEDULE" | "PUBLISH" }
+export interface TaAlerts { announcements: number; meetings: number; total: number }
+export interface TsExtras { meetEmail: boolean; meetApp: boolean; theme: "SYSTEM" | "LIGHT" | "DARK"; photoFileId: number | null }
+
 export interface TcAttach { id: number; fileId: number | null; fileName: string | null }
 export interface TcQuestion { id: number; subjectId: number | null; subject: string | null; topic: string | null; qtype: string; text: string; marks: number }
 export interface TcQuestionBody { subjectId: number | null; topic: string; qtype: string; text: string; marks: number | null }
@@ -773,6 +782,22 @@ export interface TcOut { source: string; id: number; to: string; subject: string
 export interface TcMsgDetail { source: string; id: number; from: string; to: string | null; subject: string; body: string; when: string; fileId: number | null; fileName: string | null }
 export interface TcRecip { kind: "ADMIN" | "CLASS" | "TEACHER"; id: number | null; label: string }
 export interface TcComposeBody { kind: string; id: number | null; subject: string; body: string; fileId: number | null }
+export interface TsCode { code: string; label: string }
+export interface TsRow { studentId: number; rollNo: string; name: string; status: string; attendancePct: number | null; avgMarks: number | null; grade: string | null; lowAttendance: boolean; needsSupport: boolean; isNew: boolean }
+export interface TsOverview { sectionLabel: string; total: number; newCount: number; onLeave: number; alerts: number; needSupport: number; minAttendance: number; rows: TsRow[]; categories: TsCode[] }
+export interface TsDay { date: string; status: string; remarks: string | null }
+export interface TsHistory { studentId: number; name: string; section: string; from: string; to: string; present: number; absent: number; late: number; onLeave: number; pct: number | null; minAttendance: number; days: TsDay[] }
+export interface TsNote { id: number; studentId: number; student: string; admissionNo: string | null; category: string; categoryLabel: string; date: string; note: string; followUpDate: string | null; followUpStatus: "NONE" | "PENDING" | "COMPLETED"; overdue: boolean; by: string; mine: boolean }
+export interface TsNoteBody { studentId: number | null; category: string; date: string; note: string; followUpDate: string | null }
+export interface TsGuardian { studentId: number; admissionNo: string | null; student: string; guardianName: string | null; relationship: string | null; phone: string | null }
+export type TrType = "PDF" | "DOC" | "SHEET" | "PPT" | "IMAGE" | "LINK";
+export type TrVisibility = "PRIVATE" | "TEACHERS" | "SCHOOL";
+export interface TrRow { id: number; title: string; type: TrType; fileId: number | null; fileName: string | null; linkUrl: string | null; sectionId: number | null; classLabel: string | null; subjectId: number | null; subject: string | null; topic: string | null; visibility: TrVisibility; description: string | null; sharedBy: string; date: string; mine: boolean; shareIds: number[]; sharedWith: string[] }
+export interface TrBody { title: string; sectionId: number | null; subjectId: number | null; topic: string | null; type: string; visibility: string; description: string | null; fileId: number | null; linkUrl: string | null; shareWith: number[] }
+export interface TmRow { id: number; date: string; start: string; end: string; duration: number; studentId: number; student: string; admissionNo: string | null; classLabel: string | null; guardian: string | null; relation: string | null; phone: string | null; topic: string; mode: string; place: string | null; agenda: string | null; source: "TEACHER" | "PARENT"; status: string; outcome: string | null; outcomeNotes: string | null; followUpDate: string | null; followUpStatus: "NONE" | "PENDING" | "COMPLETED"; requestedDate: string | null; requestedTime: string | null; statusNote: string | null; ended: boolean }
+export interface TmPage { summary: { upcoming: number; requests: number; completed: number; followUps: number }; rows: TmRow[] }
+export interface TmBody { studentId: number | null; topic: string; date: string; startTime: string; duration: number; mode: string; place: string | null; agenda: string | null }
+export interface TmSlot { date: string; startTime: string; duration: number; mode?: string | null; place?: string | null }
 export interface TcParent { studentId: number; admissionNo: string | null; student: string; guardian: string | null; phone: string | null; lastContact: string | null; messages: number }
 export interface TcThreadMsg { id: number; direction: "OUT" | "IN"; author: string; subject: string; body: string; when: string; fileId: number | null; fileName: string | null }
 export interface TcThread { studentId: number; student: string; guardian: string | null; phone: string | null; section: string; messages: TcThreadMsg[] }
@@ -793,6 +818,116 @@ export interface AcSlot { slot: string; label: string; person: string; state: "N
 export interface AcLoginRow { id: number; primary: string; parent: string | null }
 export interface AcIssued { slot: AcSlot; temporaryPassword: string | null; reused: boolean }
 
+
+// ---------------------------------------------------------------- student / parent portal
+export interface SpChild { id: number; name: string; admissionNo: string | null; sectionId: number | null; classId: number | null; className: string | null; sectionName: string | null; self: boolean }
+export interface SpMe { linked: boolean; viewer: "STUDENT" | "PARENT"; viewerName: string | null; children: SpChild[]; schoolName: string | null; yearName: string | null }
+export interface SpPeriod { name: string; start: string; end: string; type: string; subject: string; teacher: string | null; room: string | null; status: "COMPLETED" | "ONGOING" | "UPCOMING" }
+export interface SpTask { kind: string; id: number; title: string; subtitle: string | null; date: string; time: string | null; status: string }
+export interface SpItem { title: string; date: string; endDate: string; time: string | null; place: string | null; category: string }
+export interface SpAnn { id: number; title: string; excerpt: string; date: string; by: string; category: string | null; fileId: number | null; fileName: string | null; unread: boolean; mine: boolean }
+export interface SpAnnDetail { row: SpAnn; body: string }
+export interface SpHome { child: SpChild; schoolName: string | null; yearName: string | null; date: string; schoolDay: boolean; classesTotal: number; classesDone: number; assignmentsPending: number; testsNextWeek: number; leaveNote: string | null; attendancePct: number | null; minAttendance: number; today: SpPeriod[]; tasks: SpTask[]; todayItems: SpItem[]; announcements: SpAnn[] }
+export interface SpField { label: string; value: string }
+export interface SpProfile { child: SpChild; classLabel: string; yearName: string | null; schoolName: string | null; overview: SpField[]; personal: SpField[]; guardian: SpField[]; medical: SpField[]; emergency: SpField[] }
+export interface SpSubject { id: number; name: string; teachers: string | null; periodsPerWeek: number; examPct: number | null; grade: string | null }
+export interface SpAcademics { classLabel: string; classTeacher: string | null; room: string | null; classmates: number; subjects: SpSubject[] }
+export interface SpWeek { slots: { id: number; name: string; start: string; end: string; type: string }[]; cells: { dow: number; slotId: number; subject: string; teacher: string | null; room: string | null }[]; published: boolean }
+export interface SpDay { date: string; schoolDay: boolean; note: string | null; periods: SpPeriod[] }
+export interface SpExam { examId: number; exam: string; subject: string; date: string; start: string | null; end: string | null; maxMarks: number; past: boolean }
+export interface SpLeave { id: number; type: string; typeLabel: string; from: string; to: string; reason: string; status: string; decidedBy: string | null }
+export interface SpAttendance { month: string; present: number; absent: number; late: number; onLeave: number; markedDays: number; pct: number | null; minPct: number; below: boolean; days: { date: string; status: string; remarks: string | null }[]; monthPresent: number; monthAbsent: number; leaves: SpLeave[] }
+export interface SpWork { kind: "ASSIGNMENT" | "HOMEWORK"; id: number; title: string; description: string | null; subject: string; dueDate: string; maxMarks: number | null; marks: number | null; status: "PENDING" | "OVERDUE" | "SUBMITTED" | "GRADED"; fileId: number | null; fileName: string | null }
+export interface SpWorkList { pending: number; submitted: number; items: SpWork[] }
+export interface SpOpt { code: string; label: string }
+export interface SpResults { termId: number | null; termName: string | null; terms: SpOpt[]; subjects: { subject: string; obtained: number; max: number; percent: number | null; grade: string | null; exams: { exam: string; date: string; obtained: number; max: number }[] }[]; overallPct: number | null; overallGrade: string | null; totalObtained: number; totalMax: number; published: boolean }
+export interface SpMsg { id: number; direction: "IN" | "OUT"; who: string; subject: string; excerpt: string; at: string; unread: boolean; teacherId: number | null }
+export interface SpTeacher { id: number; name: string; subjects: string | null; classTeacher: boolean }
+export interface SpGuardian { id: number; name: string; relation: string; primary: boolean; mobile: string | null; email: string | null; occupation: string | null; organization: string | null; workPhone: string | null; address: string | null; pickup: boolean; acadNotif: boolean; feeNotif: boolean }
+export interface SpGuardianBody { name: string; relation: string; primary: boolean; mobile: string; email: string; occupation: string; organization: string; workPhone: string; address: string; pickup: boolean; acadNotif: boolean; feeNotif: boolean }
+export interface SpEmergency { id: number; name: string; relation: string; priority: number; mobile: string; altMobile: string | null; email: string | null; address: string | null; pickup: boolean; medical: boolean; availability: string | null }
+export interface SpEmergencyBody { name: string; relation: string; priority: number; mobile: string; altMobile: string; email: string; address: string; pickup: boolean; medical: boolean; availability: string }
+export interface SpPDoc { id: number; name: string; category: string; uploadedOn: string; expiry: string | null; status: "PENDING" | "VERIFIED" | "REJECTED" | "EXPIRED"; fileName: string; size: number; canDelete: boolean }
+export interface SpSchool { fullName: string; firstName: string; lastName: string; admissionNo: string | null; dob: string | null; gender: string | null; classLabel: string; rollNo: string | null; classTeacher: string | null; admissionDate: string | null; attendancePct: number | null; minAttendance: number; yearName: string | null; schoolName: string | null }
+export interface SpProf { child: SpChild; school: SpSchool; personal: Record<string, string>; medical: Record<string, string>; guardians: SpGuardian[]; emergency: SpEmergency[]; documents: SpPDoc[]; categories: string[]; hasPhoto: boolean; completion: number; updatedAt: string | null; updatedBy: string | null }
+export interface TtSlot { id: number; name: string; start: string; end: string; type: string }
+export interface TtCell { dow: number; slotId: number; subjectId: number; subject: string; teacher: string | null; room: string | null }
+export interface TtDay { date: string; dow: number; works: boolean; note: string | null }
+export interface TtSubj { id: number; name: string; code: string; type: "Core" | "Elective"; teachers: string; periodsPerWeek: number; nextClass: string | null }
+export interface TtCal { kind: "CLASS" | "HOMEWORK" | "ASSIGNMENT" | "EXAM" | "EVENT" | "HOLIDAY" | "MEETING"; refId: number; title: string; date: string; endDate: string; time: string | null; place: string | null; subject: string | null }
+export interface TtTeacher { id: number; name: string; email: string | null }
+export interface TtInfo { classLabel: string; classTeacher: string | null; room: string; yearName: string | null; termName: string | null; schoolName: string | null }
+export interface TtWeek { start: string; end: string; days: TtDay[]; slots: TtSlot[]; cells: TtCell[]; published: boolean; info: TtInfo; subjects: TtSubj[]; events: TtCal[] }
+export interface TtExam { examId: number; subjectId: number; exam: string; subject: string; type: string | null; date: string; start: string | null; end: string | null; maxMarks: number; past: boolean; status: string }
+export interface TtNext { subject: string; date: string; start: string; end: string; room: string | null }
+export interface TtOverview { child: SpChild; info: TtInfo; subjects: number; core: number; elective: number; classesPerWeek: number; maxPerDay: number; homeworkPending: number; homeworkDueTomorrow: number; upcomingExams: number; nextExamDate: string | null; next: TtNext | null; classesDone: number; classesTotal: number; today: SpPeriod[]; today_date: string; events: TtCal[]; subjectRows: TtSubj[]; examsUpcoming: TtExam[]; examsPast: TtExam[] }
+export interface TtRes { id: number; title: string; type: string; topic: string | null; link: string | null; fileId: number | null; fileName: string | null; teacher: string | null; at: string }
+export interface TtSubjDetail { subj: TtSubj; info: TtInfo; teacher: TtTeacher | null; next: TtNext | null; schedule: { day: string; period: string; start: string; end: string; room: string | null }[]; pendingWork: number; upcomingExams: number; avgPct: number | null; work: SpWork[]; exams: TtExam[]; progress: { exam: string; date: string; percent: number | null }[]; resources: TtRes[] }
+export interface TtExamDetail { exam: TtExam; info: TtInfo; venue: string | null; hours: number; teacher: TtTeacher | null; resultPublished: boolean; marks: number | null; percent: number | null; grade: string | null; resources: TtRes[] }
+export interface SatCounts { present: number; absent: number; late: number; halfDay: number; onLeave: number; marked: number; pct: number | null }
+export interface SatRow { date: string; day: string; status: string; in: string | null; out: string | null; duration: string | null; remarks: string | null }
+export interface SatTerm { id: number; name: string; start: string; end: string }
+export interface SatOverview { child: SpChild; yearName: string | null; termId: number | null; from: string; to: string; terms: SatTerm[]; total: SatCounts; minPct: number; below: boolean; month: string; monthCounts: SatCounts; recent: SatRow[] }
+export interface SatPage { rows: SatRow[]; total: number; page: number; size: number }
+export interface SatPeriod { no: number; name: string; start: string; end: string; subject: string; teacher: string | null; room: string | null; status: string | null }
+export interface SatDay { date: string; dayName: string; working: boolean; note: string | null; status: string | null; remarks: string | null; in: string | null; out: string | null; duration: string | null; markedBy: string | null; markedOn: string | null; yearName: string | null; termName: string | null; classLabel: string; periods: SatPeriod[] }
+export interface SatSubj { subject: string; held: number; attended: number; absent: number; pct: number | null }
+export interface SatNote { date: string; status: string; text: string }
+export interface SatMonth { month: string; studentName: string; classLabel: string; admissionNo: string | null; counts: SatCounts; workingDays: number; rows: SatRow[]; offDays: string[]; subjects: SatSubj[]; notes: SatNote[] }
+export interface SatMonthLine { month: string; label: string; workingDays: number; present: number; absent: number; late: number; halfDay: number; onLeave: number; pct: number | null }
+export interface SatReport { yearName: string | null; termId: number | null; terms: SatTerm[]; months: SatMonthLine[]; total: SatCounts }
+export interface SgItem { kind: "ASSIGNMENT" | "HOMEWORK"; id: number; title: string; subject: string; type: string; assigned: string | null; due: string; status: "PENDING" | "OVERDUE" | "DRAFT" | "SUBMITTED" | "GRADED"; maxMarks: number | null; marks: number | null; grade: string | null; submittedAt: string | null; feedback: string | null; unread: boolean }
+export interface SgOverview { child: SpChild; yearName: string | null; termName: string | null; classLabel: string; total: number; pending: number; submitted: number; graded: number; subjects: { subject: string; count: number }[]; upcoming: SgItem[]; recent: SgItem[]; mySubmissions: SgItem[]; feedback: SgItem[] }
+export interface SgPage { rows: SgItem[]; total: number; page: number; size: number; subjects: string[]; types: string[] }
+export interface SgFile { id: number; name: string; type: string; size: number }
+export interface SgDetail { item: SgItem; description: string | null; instructions: string | null; classLabel: string; yearName: string | null; termName: string | null; teacher: TtTeacher | null; assignedAt: string | null; dueTime: string; daysRemaining: number | null; allowedTypes: string; maxFileMb: number; maxFiles: number; attachmentId: number | null; attachmentName: string | null; resources: TtRes[]; submission: { status: string; note: string | null; submittedAt: string | null; files: SgFile[] } | null; feedback: { marks: number; maxMarks: number | null; percent: number | null; grade: string | null; remarks: string | null } | null; canSubmit: boolean; lockReason: string | null; timeline: { label: string; at: string | null; done: boolean }[] }
+export interface RsTerm { id: number; name: string; start: string; end: string; hasData: boolean }
+export interface RsSubj { subjectId: number; subject: string; max: number; obtained: number; pct: number | null; grade: string | null; result: "Passed" | "Failed"; classAvg: number | null; gradeAvg: number | null; remark: string }
+export interface RsTotals { max: number; obtained: number; pct: number | null; grade: string | null }
+export interface RsGrade { grade: string; count: number }
+export interface RsTrend { termId: number; label: string; pct: number | null }
+export interface RsBar { name: string; pct: number | null }
+export interface RsOverview { child: SpChild; yearName: string | null; termId: number | null; termName: string | null; terms: RsTerm[]; published: boolean; pct: number | null; delta: number | null; grade: string | null; gradeNote: string | null; subjects: number; passed: number; distinctions: number; rank: number | null; classSize: number; rankDelta: number | null; trend: RsTrend[]; dist: RsGrade[]; top: RsBar[]; improve: RsBar[] }
+export interface RsResults { termId: number | null; termName: string | null; terms: RsTerm[]; published: boolean; rows: RsSubj[]; totals: RsTotals }
+export interface RsCard { child: SpChild; classLabel: string; admissionNo: string | null; classTeacher: string | null; yearName: string | null; termId: number | null; termName: string | null; terms: RsTerm[]; published: boolean; rows: RsSubj[]; totals: RsTotals; delta: number | null; rank: number | null; classSize: number; rankDelta: number | null; attendance: { presentDays: number; totalDays: number; pct: number | null } | null; dist: RsGrade[]; strengths: string[]; improvements: string[]; summary: string | null; generatedOn: string; passed: boolean }
+export interface RsProgress { termId: number | null; terms: RsTerm[]; overall: RsTrend[]; subjects: RsBar[]; subject: string | null; subjectId: number | null; subjectTrend: RsTrend[]; assessments: RsBar[]; compare: { subject: string; me: number | null; section: number | null; grade: number | null }[]; published: boolean }
+export interface FeTerm { id: number; name: string; start: string; end: string }
+export interface FeItem { id: number; name: string; description: string | null; amount: number; due: string; status: "PAID" | "PENDING" | "OVERDUE" | "VERIFYING"; termId: number | null; term: string | null; optional: boolean; remarks: string | null }
+export interface FeDue { name: string; date: string; daysLeft: number }
+export interface FeTxn { id: number; date: string; txn: string | null; description: string; term: string | null; amount: number; method: string; status: "PENDING" | "PAID" | "REJECTED"; receiptNo: string | null; reason: string | null; source: string }
+export interface FeOverview { child: SpChild; yearName: string | null; termId: number | null; termName: string | null; terms: FeTerm[]; total: number; paid: number; due: number; overdue: number; verifying: number; dates: FeDue[]; recent: FeTxn[]; instructions: string | null; any: boolean }
+export interface FeDetails { termId: number | null; termName: string | null; terms: FeTerm[]; items: FeItem[]; total: number; paid: number; due: number }
+export interface FePayInfo { items: FeItem[]; due: number; instructions: string | null; upiId: string | null; methods: string[]; firstDue: string | null }
+export interface FePage { rows: FeTxn[]; total: number; page: number; size: number }
+export interface FeReceipt { schoolName: string; address: string | null; phone: string | null; email: string | null; website: string | null; institutionId: number | null; receiptNo: string; receiptDate: string; mode: string; status: string; studentName: string; admissionNo: string | null; classLabel: string; guardian: string | null; yearName: string | null; term: string; txn: string | null; paidAt: string; method: string; amount: number; payerRef: string | null; reference: string | null; lines: { name: string; description: string | null; period: string; amount: number }[]; words: string; remarks: string | null }
+export interface FaOpt { id: number; name: string }
+export interface FaItem { id: number; classId: number | null; className: string | null; termId: number | null; termName: string | null; name: string; description: string | null; amount: number; dueDate: string; optional: boolean; remarks: string | null; active: boolean; used: boolean }
+export interface FaItemBody { classId: number | null; termId: number | null; name: string; description: string; amount: number | null; dueDate: string; optional: boolean; remarks: string; active: boolean }
+export interface FaPay { id: number; studentId: number; student: string; admissionNo: string; classLabel: string | null; amount: number; method: string; reference: string | null; payerRef: string | null; note: string | null; status: string; source: string; createdAt: string; receiptNo: string | null; items: string | null; rejectReason: string | null }
+export interface FaStudent { id: number; name: string; admissionNo: string; classLabel: string }
+export interface FaOpen { id: number; name: string; amount: number; dueDate: string; term: string | null }
+export interface FaSummary { expected: number; collected: number; outstanding: number; pendingCount: number; pendingAmount: number; students: number }
+export interface LvBal { code: string; label: string; allowed: number; used: number; pendingDays: number; pendingCount: number; remaining: number; percentUsed: number; docAfterDays: number | null; notes: string | null }
+export interface LvRow { id: number; requestNo: string; year: string; type: string; typeLabel: string; from: string; to: string; days: number; reason: string | null; status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED"; appliedOn: string | null; hasDoc: boolean }
+export interface LvOverview { child: SpChild; yearName: string; classLabel: string; guardian: string | null; guardianPhone: string | null; total: number; used: number; remaining: number; pendingCount: number; recent: LvRow[]; balance: LvBal[]; guidelines: string[]; teacher: string | null }
+export interface LvBalance { child: SpChild; yearName: string; rows: LvBal[]; total: LvBal; usedPct: number; remainingPct: number; pendingPct: number; notes: string[] }
+export interface LvOptions { child: SpChild; yearName: string; types: LvBal[]; rules: { advanceDays: number; maxDays: number; backdateDays: number; today: string }; guidelines: string[] }
+export interface LvPage { rows: LvRow[]; total: number; page: number; size: number; years: { id: number; name: string }[] }
+export interface LvDetail { row: LvRow; child: SpChild; classLabel: string; remarks: string | null; decidedBy: string | null; decidedOn: string | null; doc: { id: number; name: string; type: string; size: number } | null; steps: { label: string; at: string | null; text: string; note: string | null; tone: "done" | "wait" | "bad" }[]; after: { label: string; before: number; after: number; note: string }[]; afterTitle: string }
+export interface LaType { code: string; label: string; days: number; docAfter: number | null; notes: string | null }
+export interface LaSettings { advanceDays: number; maxDays: number; backdateDays: number; guidelines: string | null }
+export interface LaPolicy { types: LaType[]; settings: LaSettings }
+export interface LaReq { id: number; studentId: number; student: string; admissionNo: string; classLabel: string; type: string; typeLabel: string; from: string; to: string; days: number; reason: string | null; status: string; note: string | null; appliedOn: string | null; docId: number | null; docName: string | null }
+
+async function teacherBlob(path: string): Promise<Blob> {
+  const token = session.token();
+  let res: Response;
+  try { res = await fetch(`${BASE_URL}${path}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} }); }
+  catch { throw new ApiError("Can't reach the server. Check that the backend is running.", 0); }
+  if (!res.ok) { const d = await res.json().catch(() => null); throw new ApiError(d?.message ?? `Download failed (${res.status}).`, res.status); }
+  return res.blob();
+}
+
 export const api = {
   schoolAccess: {
     states: (kind: "staff" | "student") => request<AcLoginRow[]>("GET", `/school/access/states${qs({ kind })}`),
@@ -800,6 +935,114 @@ export const api = {
     create: (slot: string, id: number, b: { email: string; roleCode: string }) => request<AcIssued>("POST", `/school/access/${slot.toLowerCase()}/${id}/create`, b),
     reset: (slot: string, id: number) => request<AcIssued>("POST", `/school/access/${slot.toLowerCase()}/${id}/reset`),
     setActive: (slot: string, id: number, active: boolean) => request<AcSlot>("POST", `/school/access/${slot.toLowerCase()}/${id}/status`, { active }),
+  },
+  studentLeave: {
+    policy: () => request<LaPolicy>("GET", "/school/student-leave/policy"),
+    savePolicy: (b: LaPolicy) => request<LaPolicy>("PUT", "/school/student-leave/policy", b),
+    requests: (status: string, q?: string) => request<LaReq[]>("GET", `/school/student-leave/requests${qs({ status, q: q || undefined })}`),
+    decide: (id: number, action: "APPROVE" | "REJECT", note: string) => request<{ id: number }>("PUT", `/school/student-leave/requests/${id}/decide`, { action, note }),
+    doc: (docId: number) => teacherBlob(`/school/student-leave/docs/${docId}`),
+  },
+  studentFees: {
+    options: () => request<{ classes: FaOpt[]; terms: FaOpt[]; methods: string[] }>("GET", "/school/student-fees/options"),
+    summary: () => request<FaSummary>("GET", "/school/student-fees/summary"),
+    items: (termId?: number | null, classId?: number | null) => request<FaItem[]>("GET", `/school/student-fees/items${qs({ termId: termId ?? undefined, classId: classId ?? undefined })}`),
+    createItem: (b: FaItemBody) => request<{ id: number }>("POST", "/school/student-fees/items", b),
+    updateItem: (id: number, b: FaItemBody) => request<{ id: number }>("PUT", `/school/student-fees/items/${id}`, b),
+    deleteItem: (id: number) => request<{ ok: boolean }>("DELETE", `/school/student-fees/items/${id}`),
+    payments: (status: string, q?: string) => request<FaPay[]>("GET", `/school/student-fees/payments${qs({ status, q })}`),
+    verify: (id: number) => request<{ receiptNo: string }>("PUT", `/school/student-fees/payments/${id}/verify`),
+    reject: (id: number, reason: string) => request<{ ok: boolean }>("PUT", `/school/student-fees/payments/${id}/reject`, { reason }),
+    students: (q: string) => request<FaStudent[]>("GET", `/school/student-fees/students${qs({ q })}`),
+    open: (id: number) => request<FaOpen[]>("GET", `/school/student-fees/students/${id}/open`),
+    offline: (b: { studentId: number; itemIds: number[]; method: string; reference: string; note: string }) => request<{ id: number; receiptNo: string }>("POST", "/school/student-fees/payments/offline", b),
+    settings: () => request<{ instructions: string | null; upiId: string | null }>("GET", "/school/student-fees/settings"),
+    saveSettings: (b: { instructions: string; upiId: string }) => request<{ instructions: string | null; upiId: string | null }>("PUT", "/school/student-fees/settings", b),
+  },
+  studentPortal: {
+    get: (id: number) => request<SpProf>("GET", `/school/student-portal/${id}`),
+    photo: (id: number) => teacherBlob(`/school/student-portal/${id}/photo`),
+    docFile: (id: number) => teacherBlob(`/school/student-portal/docs/${id}/file`),
+    review: (id: number, status: "VERIFIED" | "REJECTED" | "PENDING") => request<{ id: number; status: string }>("PUT", `/school/student-portal/docs/${id}/review`, { status }),
+  },
+  student: {
+    me: () => request<SpMe>("GET", "/student/me"),
+    home: (c?: number) => request<SpHome>("GET", `/student/home${qs({ child: c })}`),
+    prof: (c?: number) => request<SpProf>("GET", `/student/profile${qs({ child: c })}`),
+    savePersonal: (c: number | undefined, b: Record<string, string>) => request<SpProf>("PUT", `/student/profile/personal${qs({ child: c })}`, b),
+    saveMedical: (c: number | undefined, b: Record<string, string>) => request<SpProf>("PUT", `/student/profile/medical${qs({ child: c })}`, b),
+    addGuardian: (c: number | undefined, b: SpGuardianBody) => request<SpProf>("POST", `/student/profile/guardians${qs({ child: c })}`, b),
+    saveGuardian: (c: number | undefined, id: number, b: SpGuardianBody) => request<SpProf>("PUT", `/student/profile/guardians/${id}${qs({ child: c })}`, b),
+    removeGuardian: (c: number | undefined, id: number) => request<SpProf>("DELETE", `/student/profile/guardians/${id}${qs({ child: c })}`),
+    addEmergency: (c: number | undefined, b: SpEmergencyBody) => request<SpProf>("POST", `/student/profile/emergency${qs({ child: c })}`, b),
+    saveEmergency: (c: number | undefined, id: number, b: SpEmergencyBody) => request<SpProf>("PUT", `/student/profile/emergency/${id}${qs({ child: c })}`, b),
+    removeEmergency: (c: number | undefined, id: number) => request<SpProf>("DELETE", `/student/profile/emergency/${id}${qs({ child: c })}`),
+    setPhoto: (c: number | undefined, file: File) => { const f = new FormData(); f.append("file", file); return request<SpProf>("POST", `/student/profile/photo${qs({ child: c })}`, f); },
+    photo: (c?: number) => teacherBlob(`/student/profile/photo${qs({ child: c })}`),
+    addDoc: (c: number | undefined, d: { name: string; category: string; expiry: string }, file: File) => { const f = new FormData(); f.append("file", file); return request<SpProf>("POST", `/student/profile/docs${qs({ child: c, name: d.name, category: d.category, expiry: d.expiry || undefined })}`, f); },
+    removeDoc: (c: number | undefined, id: number) => request<SpProf>("DELETE", `/student/profile/docs/${id}${qs({ child: c })}`),
+    docFile: (c: number | undefined, id: number) => teacherBlob(`/student/profile/docs/${id}/file${qs({ child: c })}`),
+    ttOverview: (c?: number) => request<TtOverview>("GET", `/student/tt/overview${qs({ child: c })}`),
+    ttSubjects: (c?: number) => request<TtSubj[]>("GET", `/student/tt/subjects${qs({ child: c })}`),
+    ttSubject: (c: number | undefined, id: number) => request<TtSubjDetail>("GET", `/student/tt/subjects/${id}${qs({ child: c })}`),
+    ttWeek: (c: number | undefined, start?: string) => request<TtWeek>("GET", `/student/tt/week${qs({ child: c, start })}`),
+    ttCalendar: (c: number | undefined, month: string) => request<TtCal[]>("GET", `/student/tt/calendar${qs({ child: c, month })}`),
+    ttExams: (c?: number) => request<TtExam[]>("GET", `/student/tt/exams${qs({ child: c })}`),
+    ttExam: (c: number | undefined, examId: number, subjectId: number) => request<TtExamDetail>("GET", `/student/tt/exams/${examId}/${subjectId}${qs({ child: c })}`),
+    ttResource: (c: number | undefined, id: number) => teacherBlob(`/student/tt/resources/${id}/file${qs({ child: c })}`),
+    atOverview: (c: number | undefined, term?: number | null, month?: string) => request<SatOverview>("GET", `/student/att/overview${qs({ child: c, term: term ?? undefined, month })}`),
+    atDaily: (c: number | undefined, p: { term?: number | null; from?: string; to?: string; status?: string; page?: number; size?: number }) => request<SatPage>("GET", `/student/att/daily${qs({ child: c, term: p.term ?? undefined, from: p.from, to: p.to, status: p.status, page: p.page, size: p.size })}`),
+    atDay: (c: number | undefined, date: string) => request<SatDay>("GET", `/student/att/day${qs({ child: c, date })}`),
+    atMonth: (c: number | undefined, month: string) => request<SatMonth>("GET", `/student/att/month${qs({ child: c, month })}`),
+    atReport: (c: number | undefined, term?: number | null) => request<SatReport>("GET", `/student/att/report${qs({ child: c, term: term ?? undefined })}`),
+    atDownload: (c: number | undefined, kind: string, month?: string, term?: number | null) => teacherBlob(`/student/att/report/download${qs({ child: c, kind, month, term: term ?? undefined })}`),
+    sgOverview: (c?: number) => request<SgOverview>("GET", `/student/asg/overview${qs({ child: c })}`),
+    sgList: (c: number | undefined, p: { view: string; subject?: string; type?: string; status?: string; from?: string; to?: string; q?: string; page?: number; size?: number }) => request<SgPage>("GET", `/student/asg/list${qs({ child: c, ...p })}`),
+    sgDetail: (c: number | undefined, kind: string, id: number) => request<SgDetail>("GET", `/student/asg/${kind}/${id}${qs({ child: c })}`),
+    sgSubmit: (c: number | undefined, kind: string, id: number, b: { action: "DRAFT" | "SUBMIT"; note: string; remove: number[]; files: File[] }) => { const f = new FormData(); f.append("action", b.action); f.append("note", b.note); b.remove.forEach((x) => f.append("remove", String(x))); b.files.forEach((x) => f.append("files", x)); return request<SgDetail>("PUT", `/student/asg/${kind}/${id}/submission${qs({ child: c })}`, f); },
+    sgRead: (c: number | undefined, kind: string, id: number) => request<{ ok: boolean }>("POST", `/student/asg/${kind}/${id}/read${qs({ child: c })}`),
+    sgFile: (c: number | undefined, id: number, inline = false) => teacherBlob(`/student/asg/files/${id}${qs({ child: c, inline: inline ? "true" : undefined })}`),
+    rsOverview: (c: number | undefined, term?: number | null) => request<RsOverview>("GET", `/student/res/overview${qs({ child: c, term: term ?? undefined })}`),
+    rsResults: (c: number | undefined, term?: number | null) => request<RsResults>("GET", `/student/res/results${qs({ child: c, term: term ?? undefined })}`),
+    rsCard: (c: number | undefined, term?: number | null) => request<RsCard>("GET", `/student/res/reportcard${qs({ child: c, term: term ?? undefined })}`),
+    rsProgress: (c: number | undefined, term?: number | null, subject?: number | null) => request<RsProgress>("GET", `/student/res/progress${qs({ child: c, term: term ?? undefined, subject: subject ?? undefined })}`),
+    lvOverview: (c?: number) => request<LvOverview>("GET", `/student/lv/overview${qs({ child: c })}`),
+    lvBalance: (c?: number, year?: number | null) => request<LvBalance>("GET", `/student/lv/balance${qs({ child: c, year: year ?? undefined })}`),
+    lvOptions: (c?: number) => request<LvOptions>("GET", `/student/lv/options${qs({ child: c })}`),
+    lvList: (c: number | undefined, p: { year?: string; type?: string; status?: string; q?: string; page?: number; size?: number }) => request<LvPage>("GET", `/student/lv/list${qs({ child: c, year: p.year, type: p.type, status: p.status, q: p.q || undefined, page: p.page, size: p.size })}`),
+    lvApply: (c: number | undefined, b: { type: string; from: string; to: string; reason: string }, file: File | null) => { const f = new FormData(); f.append("type", b.type); f.append("from", b.from); f.append("to", b.to); f.append("reason", b.reason); if (file) f.append("file", file); return request<{ id: number }>("POST", `/student/lv/apply${qs({ child: c })}`, f); },
+    lvDetail: (c: number | undefined, id: number) => request<LvDetail>("GET", `/student/lv/${id}${qs({ child: c })}`),
+    lvCancel: (c: number | undefined, id: number) => request<{ ok: boolean }>("POST", `/student/lv/${id}/cancel${qs({ child: c })}`),
+    lvFile: (c: number | undefined, id: number) => teacherBlob(`/student/lv/files/${id}${qs({ child: c })}`),
+    feOverview: (c: number | undefined, term?: number | null) => request<FeOverview>("GET", `/student/fee/overview${qs({ child: c, term: term ?? undefined })}`),
+    feDetails: (c: number | undefined, term?: number | null) => request<FeDetails>("GET", `/student/fee/details${qs({ child: c, term: term ?? undefined })}`),
+    fePayable: (c: number | undefined, term?: number | null) => request<FePayInfo>("GET", `/student/fee/payable${qs({ child: c, term: term ?? undefined })}`),
+    fePay: (c: number | undefined, b: { itemIds: number[]; method: string; reference: string; payerRef: string; note: string }) => request<FeTxn>("POST", `/student/fee/pay${qs({ child: c })}`, b),
+    feHistory: (c: number | undefined, p: { term?: number | null; method?: string; status?: string; from?: string; to?: string; page?: number; size?: number }) => request<FePage>("GET", `/student/fee/history${qs({ child: c, term: p.term ?? undefined, method: p.method, status: p.status, from: p.from, to: p.to, page: p.page, size: p.size })}`),
+    feReceipts: (c: number | undefined, term?: number | null, q?: string) => request<FeTxn[]>("GET", `/student/fee/receipts${qs({ child: c, term: term ?? undefined, q })}`),
+    feReceipt: (c: number | undefined, id: number) => request<FeReceipt>("GET", `/student/fee/receipts/${id}${qs({ child: c })}`),
+    profile: (c?: number) => request<SpProfile>("GET", `/student/profile${qs({ child: c })}`),
+    academics: (c?: number) => request<SpAcademics>("GET", `/student/academics${qs({ child: c })}`),
+    day: (c: number | undefined, date: string) => request<SpDay>("GET", `/student/timetable${qs({ child: c, date })}`),
+    week: (c?: number) => request<SpWeek>("GET", `/student/timetable/week${qs({ child: c })}`),
+    exams: (c?: number) => request<SpExam[]>("GET", `/student/exams${qs({ child: c })}`),
+    attendance: (c: number | undefined, month: string) => request<SpAttendance>("GET", `/student/attendance${qs({ child: c, month })}`),
+    leaves: (c?: number) => request<{ types: SpOpt[]; mine: SpLeave[] }>("GET", `/student/leaves${qs({ child: c })}`),
+    applyLeave: (c: number | undefined, b: { type: string; from: string; to: string; reason: string }) => request<{ id: number }>("POST", `/student/leaves${qs({ child: c })}`, b),
+    cancelLeave: (c: number | undefined, id: number) => request<void>("POST", `/student/leaves/${id}/cancel${qs({ child: c })}`),
+    work: (c: number | undefined, tab: string) => request<SpWorkList>("GET", `/student/work${qs({ child: c, tab })}`),
+    workDetail: (c: number | undefined, kind: string, id: number) => request<SpWork>("GET", `/student/work/${kind}/${id}${qs({ child: c })}`),
+    results: (c: number | undefined, termId?: number | null) => request<SpResults>("GET", `/student/results${qs({ child: c, termId: termId ?? undefined })}`),
+    progress: (c?: number) => request<{ exam: string; date: string; percent: number | null }[]>("GET", `/student/results/progress${qs({ child: c })}`),
+    announcements: (c: number | undefined, q?: string) => request<SpAnn[]>("GET", `/student/announcements${qs({ child: c, q })}`),
+    announcement: (c: number | undefined, id: number) => request<SpAnnDetail>("GET", `/student/announcements/${id}${qs({ child: c })}`),
+    messages: (c: number | undefined, box: string) => request<SpMsg[]>("GET", `/student/messages${qs({ child: c, box })}`),
+    message: (c: number | undefined, id: number) => request<{ row: SpMsg; body: string }>("GET", `/student/messages/${id}${qs({ child: c })}`),
+    teachers: (c?: number) => request<SpTeacher[]>("GET", `/student/messages/teachers${qs({ child: c })}`),
+    send: (c: number | undefined, b: { teacherId: number | null; subject: string; body: string }) => request<{ id: number }>("POST", `/student/messages${qs({ child: c })}`, b),
+    calendar: (c: number | undefined, month: string) => request<SpItem[]>("GET", `/student/calendar${qs({ child: c, month })}`),
+    alerts: (c?: number) => request<{ announcements: number; messages: number; total: number }>("GET", `/student/alerts${qs({ child: c })}`),
+    file: (c: number | undefined, id: number) => teacherBlob(`/student/files/${id}${qs({ child: c })}`),
   },
   teacher: {
     options: () => request<TcOptions>("GET", "/teacher/options"),
@@ -830,6 +1073,20 @@ export const api = {
       if (!res.ok) { const d = await res.json().catch(() => null); throw new ApiError(d?.message ?? `Download failed (${res.status}).`, res.status); }
       return res.blob();
     },
+    annOptions: () => request<TaOptions>("GET", "/teacher/ann/options"),
+    annList: (f: { tab: "ALL" | "MINE" | "DRAFTS"; audience?: string; category?: string; sectionId?: number | null; status?: string; q?: string }) => request<TaRow[]>("GET", `/teacher/ann${qs({ ...f })}`),
+    annDetail: (id: number) => request<TaDetail>("GET", `/teacher/ann/${id}`),
+    annSave: (id: number | null, b: TaBody) => (id ? request<{ id: number }>("PUT", `/teacher/ann/${id}`, b) : request<{ id: number }>("POST", "/teacher/ann", b)),
+    annDelete: (id: number) => request<unknown>("DELETE", `/teacher/ann/${id}`),
+    alerts: () => request<TaAlerts>("GET", "/teacher/alerts"),
+    setExtras: () => request<TsExtras>("GET", "/teacher/settings/extras"),
+    saveSetExtras: (b: { meetEmail: boolean; meetApp: boolean; theme: string }) => request<TsExtras>("PUT", "/teacher/settings/extras", b),
+    setPhoto: (fileId: number) => request<TsExtras>("PUT", "/teacher/settings/photo", { fileId }),
+    removePhoto: () => request<TsExtras>("DELETE", "/teacher/settings/photo"),
+    changePassword: (b: { current: string; next: string; confirm: string }) => request<{ changed: boolean }>("POST", "/teacher/settings/password", b),
+    /** Both downloads need the sign-in token, so they are fetched here and saved by the caller. */
+    exportData: async (): Promise<Blob> => teacherBlob("/teacher/settings/export"),
+    calendarIcs: async (): Promise<Blob> => teacherBlob("/teacher/settings/calendar.ics"),
     attachments: (kind: "homework" | "assignments") => request<TcAttach[]>("GET", `/teacher/attachments${qs({ kind })}`),
     attach: (kind: "homework" | "assignments", id: number, fileId: number | null) => request<TcAttach>("PUT", `/teacher/attachments/${kind}/${id}`, { fileId }),
     questions: (f: { q?: string; topic?: string; type?: string; subjectId?: number | null }) => request<TcQuestion[]>("GET", `/teacher/questions${qs({ ...f })}`),
@@ -873,6 +1130,31 @@ export const api = {
     addNotice: (b: TcAnnBody) => request<{ id: number }>("POST", "/teacher/notices", b),
     updateNotice: (id: number, b: TcAnnBody) => request<{ id: number }>("PUT", `/teacher/notices/${id}`, b),
     deleteNotice: (id: number) => request<unknown>("DELETE", `/teacher/notices/${id}`),
+    resMine: (f: { q?: string; sectionId?: number | null; subjectId?: number | null; type?: string }) => request<TrRow[]>("GET", `/teacher/resources/mine${qs({ ...f })}`),
+    resLibrary: (f: { q?: string; subjectId?: number | null; type?: string }) => request<TrRow[]>("GET", `/teacher/resources/library${qs({ ...f })}`),
+    resShared: (by: number | null) => request<TrRow[]>("GET", `/teacher/resources/shared${qs({ by })}`),
+    resSubject: (sectionId: number, subjectId: number) => request<TrRow[]>("GET", `/teacher/resources/subject${qs({ sectionId, subjectId })}`),
+    addResource: (b: TrBody) => request<TrRow>("POST", "/teacher/resources", b),
+    updateResource: (id: number, b: TrBody) => request<TrRow>("PUT", `/teacher/resources/${id}`, b),
+    deleteResource: (id: number) => request<void>("DELETE", `/teacher/resources/${id}`),
+    meetings: (f: { tab: string; sectionId?: number | null; from?: string; to?: string; status?: string }) => request<TmPage>("GET", `/teacher/meetings${qs({ ...f })}`),
+    scheduleMeeting: (b: TmBody) => request<TmRow>("POST", "/teacher/meetings", b),
+    logMeetingRequest: (b: TmBody) => request<TmRow>("POST", "/teacher/meetings/requests", b),
+    acceptMeeting: (id: number, b: TmSlot | null) => request<TmRow>("POST", `/teacher/meetings/${id}/accept`, b ?? {}),
+    proposeMeeting: (id: number, b: TmSlot) => request<TmRow>("POST", `/teacher/meetings/${id}/propose`, b),
+    declineMeeting: (id: number, reason: string) => request<TmRow>("POST", `/teacher/meetings/${id}/decline`, { reason }),
+    rescheduleMeeting: (id: number, b: TmSlot) => request<TmRow>("POST", `/teacher/meetings/${id}/reschedule`, b),
+    cancelMeeting: (id: number, reason: string) => request<TmRow>("POST", `/teacher/meetings/${id}/cancel`, { reason }),
+    completeMeeting: (id: number, b: { outcome: string; notes: string; followUpDate: string | null }) => request<TmRow>("POST", `/teacher/meetings/${id}/complete`, b),
+    meetingFollowUp: (id: number) => request<TmRow>("POST", `/teacher/meetings/${id}/follow-up`, {}),
+    studentsOverview: (sectionId: number) => request<TsOverview>("GET", `/teacher/students/overview${qs({ sectionId })}`),
+    studentAttendance: (studentId: number, from: string, to: string) => request<TsHistory>("GET", `/teacher/students/${studentId}/attendance${qs({ from, to })}`),
+    guardians: (sectionId: number) => request<TsGuardian[]>("GET", `/teacher/students/guardians${qs({ sectionId })}`),
+    studentNotes: (sectionId: number, category: string | null) => request<TsNote[]>("GET", `/teacher/students/notes${qs({ sectionId, category })}`),
+    addStudentNote: (b: TsNoteBody) => request<TsNote>("POST", "/teacher/students/notes", b),
+    updateStudentNote: (id: number, b: TsNoteBody) => request<TsNote>("PUT", `/teacher/students/notes/${id}`, b),
+    completeStudentNote: (id: number) => request<TsNote>("POST", `/teacher/students/notes/${id}/complete`, {}),
+    deleteStudentNote: (id: number) => request<void>("DELETE", `/teacher/students/notes/${id}`),
     studentProgress: (studentId: number, termId: number | null) => request<TcStudentDetail>("GET", `/teacher/progress/student/${studentId}${qs({ termId })}`),
     reportColumns: () => request<TcColumn[]>("GET", "/teacher/reports/columns"),
     runReport: (b: TcReportBody) => request<TcReportTable>("POST", "/teacher/reports/run", b),
